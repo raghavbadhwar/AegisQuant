@@ -13,7 +13,6 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 from aegis.brokers import SimBroker
 from aegis.brokers.simulated import estimated_execution_cost
 from aegis.contracts import (
-    Fill,
     Order,
     OrderSide,
     PortfolioProposal,
@@ -70,11 +69,11 @@ class OpeningExecution(BaseModel):
 
 
 @dataclass(frozen=True)
-class OpeningResult:
+class OpeningPlan:
     marks: dict[str, float]
-    orders: tuple[Order, ...]
-    fills: tuple[Fill, ...]
     trace: OpeningExecution
+    equity: Decimal | None = None
+    current_weights: Mapping[str, float] | None = None
 
 
 class _OpeningTraceContext(TypedDict):
@@ -85,7 +84,7 @@ class _OpeningTraceContext(TypedDict):
     candidate_session_dates: tuple[date, ...]
 
 
-def execute_at_open(
+def plan_opening_execution(
     window: OpeningWindow,
     *,
     case: ResearchCase,
@@ -97,8 +96,8 @@ def execute_at_open(
     sector_by_ticker: Mapping[str, str],
     strategy_allocations: Mapping[str, float],
     dataset_hash: str,
-) -> OpeningResult:
-    """Resolve an approved target against opening-only observations and recheck risk."""
+) -> OpeningPlan:
+    """Select a later opening observation and assess risk before any orders are built."""
     if policy.allow_shorting:
         raise DataIntegrityError("the fixture next-opening policy is long-only")
     decision_at = max(case.as_of, case.created_at)
@@ -147,7 +146,7 @@ def execute_at_open(
         status: Literal["no_trade", "risk_denied"] = (
             "no_trade" if decision_risk.decision.approved else "risk_denied"
         )
-        return OpeningResult(marks, (), (), OpeningExecution(status=status, **trace_args))
+        return OpeningPlan(marks, OpeningExecution(status=status, **trace_args))
     if session is None:
         missing = {ticker for item in eligible for ticker in required - item.quotes.keys()}
         trace = OpeningExecution(
@@ -155,81 +154,33 @@ def execute_at_open(
             missing_tickers=tuple(sorted(missing)),
             **trace_args,
         )
-        return OpeningResult(marks, (), (), trace)
+        return OpeningPlan(marks, trace)
 
     equity = broker.equity(marks)
     current = broker.weights(marks) if held else {}
 
-    def assess(weights: dict[str, float]) -> RiskEvaluation:
-        return evaluate_risk(
-            _proposal_with_weights(proposal, weights, current),
-            policy,
-            current,
-            sector_by_ticker=sector_by_ticker,
-            strategy_allocations=strategy_allocations,
-        )
-
-    opening_risk = assess(target)
-    orders: tuple[Order, ...] = ()
-    fills: tuple[Fill, ...] = ()
-    post_fill_risk = None
-    outcome: Literal["filled", "partially_filled", "no_trade", "risk_denied"] = "risk_denied"
-    if opening_risk.decision.approved:
-
-        def orders_for(capital: Decimal) -> tuple[Order, ...]:
-            return build_orders(
-                case.case_id,
-                opening_risk.decision.final_weights,
-                held,
-                marks,
-                capital,
-                decision_at,
-                "historical",
-            )
-
-        provisional = orders_for(equity)
-        capital_after_costs = max(
-            Decimal(0), equity - estimated_execution_cost(provisional, policy)
-        )
-        orders = orders_for(capital_after_costs)
-        before = broker.state()
-        fills = broker.execute_batch(
-            orders, policy, mark_at, cash_floor=equity * Decimal(str(policy.minimum_cash_pct))
-        )
-        outcome = "no_trade"
-        if fills:
-            realized = broker.weights(marks)
-            post_fill_risk = assess(realized)
-            allowed = post_fill_risk.decision.final_weights
-            if not post_fill_risk.decision.approved or any(
-                abs(realized.get(ticker, 0.0) - allowed.get(ticker, 0.0)) > 1e-12
-                for ticker in realized.keys() | allowed.keys()
-            ):
-                broker.restore(before)
-                fills = ()
-                outcome = "risk_denied"
-            else:
-                filled = {fill.order_id: fill.quantity for fill in fills}
-                outcome = (
-                    "filled"
-                    if all(filled.get(order.order_id) == order.quantity for order in orders)
-                    else "partially_filled"
-                )
+    opening_risk = assess_opening_risk(
+        proposal, target, current, policy, sector_by_ticker, strategy_allocations
+    )
     trace = OpeningExecution(
-        status=outcome,
+        status="no_trade" if opening_risk.decision.approved else "risk_denied",
         eligible_at=mark_at,
         equity_before_execution=float(equity),
         opening_risk=opening_risk,
-        post_fill_risk=post_fill_risk,
         **trace_args,
     )
-    return OpeningResult(marks, orders, fills, trace)
+    return OpeningPlan(marks, trace, equity, current)
 
 
-def _proposal_with_weights(
-    proposal: PortfolioProposal, weights: dict[str, float], current: Mapping[str, float]
-) -> PortfolioProposal:
-    return PortfolioProposal(
+def assess_opening_risk(
+    proposal: PortfolioProposal,
+    weights: dict[str, float],
+    current: Mapping[str, float],
+    policy: RiskPolicy,
+    sector_by_ticker: Mapping[str, str],
+    strategy_allocations: Mapping[str, float],
+) -> RiskEvaluation:
+    repriced = PortfolioProposal(
         as_of=proposal.as_of,
         target_weights=weights,
         cash_weight=max(0.0, 1.0 - sum(weights.values())),
@@ -241,6 +192,7 @@ def _proposal_with_weights(
         ),
         input_hash=proposal.input_hash,
     )
+    return evaluate_risk(repriced, policy, current, sector_by_ticker, strategy_allocations)
 
 
 def build_orders(
@@ -251,8 +203,38 @@ def build_orders(
     equity: Decimal,
     created_at: datetime,
     execution_mode: SimulationMode,
+    *,
+    cost_policy: RiskPolicy | None = None,
 ) -> tuple[Order, ...]:
     """Build whole-share delta orders, sells first and then buys."""
+    provisional = _orders_at_equity(
+        case_id, final_weights, current_quantities, marks, equity, created_at, execution_mode
+    )
+    if cost_policy is None:
+        return provisional
+    capital_after_costs = max(
+        Decimal(0), equity - estimated_execution_cost(provisional, cost_policy)
+    )
+    return _orders_at_equity(
+        case_id,
+        final_weights,
+        current_quantities,
+        marks,
+        capital_after_costs,
+        created_at,
+        execution_mode,
+    )
+
+
+def _orders_at_equity(
+    case_id: str,
+    final_weights: Mapping[str, float],
+    current_quantities: Mapping[str, int],
+    marks: Mapping[str, float],
+    equity: Decimal,
+    created_at: datetime,
+    execution_mode: SimulationMode,
+) -> tuple[Order, ...]:
     sells: list[Order] = []
     buys: list[Order] = []
     for ticker in sorted(set(final_weights) | set(current_quantities)):
