@@ -10,7 +10,7 @@ from typing import Annotated
 import typer
 
 from aegis.brokers import SimBroker
-from aegis.contracts import SourceRequest, canonical_json
+from aegis.contracts import FundamentalResearchDossier, SourceRequest, canonical_json
 from aegis.data import FixtureDataClient
 from aegis.fund.backtest import backtest_fund
 from aegis.fund.ledger import SQLiteRunLedger
@@ -29,7 +29,12 @@ from aegis.fundamentals import (
     load_fundamental_fixture,
     run_fundamental_graph,
 )
-from aegis.fundamentals.thesis import ThesisLedgerError, compare_thesis_versions
+from aegis.fundamentals.thesis import (
+    ThesisLedger,
+    ThesisLedgerError,
+    compare_thesis_versions,
+    read_thesis_reviews,
+)
 from aegis.harness.agent_loader import load_agent_tree
 from aegis.harness.graph import LangGraphForecastProvider
 from aegis.harness.model_router import ReplayModelProvider
@@ -303,6 +308,41 @@ def research_company_command(
         _project_path(output).write_text(rendered)
     else:
         typer.echo(rendered, nl=False)
+
+
+@research_app.command("approve-thesis")
+def approve_thesis_command(
+    dossier: Annotated[Path, typer.Option("--dossier", help="Reviewed company dossier JSON")],
+    ledger: Annotated[Path, typer.Option("--ledger", help="Workspace thesis SQLite ledger")],
+    operation_id: Annotated[str, typer.Option("--operation-id", help="Stable approval ID")],
+    reviewer: Annotated[str, typer.Option("--reviewer", help="Reviewer identity")],
+    note: Annotated[str, typer.Option("--note", help="Optional reviewer note")] = "",
+) -> None:
+    """Approve a reviewed dossier and durably record its thesis and original forecast."""
+    try:
+        reviewed = FundamentalResearchDossier.model_validate_json(
+            _project_path(dossier).read_bytes()
+        )
+        approval = ThesisLedger(_project_path(ledger)).approve(
+            reviewed, operation_id=operation_id, reviewer=reviewer, note=note
+        )
+    except (OSError, ValueError, sqlite3.Error, ThesisLedgerError) as exc:
+        raise typer.BadParameter(str(exc)) from exc
+    typer.echo(canonical_json(approval))
+
+
+@research_app.command("thesis-history")
+def thesis_history_command(
+    ticker: Annotated[str, typer.Argument(help="Ticker exactly as stored in this thesis ledger")],
+    ledger: Annotated[Path, typer.Option("--ledger", help="Workspace thesis SQLite ledger")],
+    as_of: Annotated[str, typer.Option("--as-of", help="ISO 8601 cutoff with a timezone offset")],
+) -> None:
+    """Read the eligible thesis approvals and reviewer decisions for one issuer."""
+    try:
+        history = read_thesis_reviews(_project_path(ledger), ticker, datetime.fromisoformat(as_of))
+    except (OSError, ValueError, sqlite3.Error, ThesisLedgerError) as exc:
+        raise typer.BadParameter(str(exc)) from exc
+    typer.echo(canonical_json(history))
 
 
 @research_app.command("compare-thesis")
