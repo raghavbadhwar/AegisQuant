@@ -4,7 +4,7 @@ Start from the checkout containing this file. This branch includes the Python th
 
 ## Prepare the environment
 
-1. Select this repository and the branch containing this handoff. In a reusable Cloud environment, set the install command below. It installs Python 3.12 project dependencies from `uv.lock`, including the research lab and dashboard extras, then runs two existing fixture tests.
+1. Select this repository and the branch containing this handoff. In a reusable Cloud environment, set the install command below. It installs Python 3.12 project dependencies from `uv.lock`, including the research lab, dashboard and terminal extras, then runs two existing fixture tests.
 2. During installation, allow access to package sources and the public Git dependency pinned in the lockfile. The setup needs no model, market-data subscription, or broker credentials.
 3. For a prepared checkout, use the smoke command to check readiness. After a change to the lockfile or Python requirements, run setup again. An offline sync works when the environment already has the required artifacts.
 

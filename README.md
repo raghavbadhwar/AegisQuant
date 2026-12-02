@@ -170,3 +170,9 @@ The agent graph is a forecast provider. It never crosses the portfolio/risk/exec
 ## Provenance and license
 
 AegisQuant began from `virattt/ai-hedge-fund` commit `eff8a7320fcf0b473b135690fa1a5b0d9b022a83`. See [`NOTICE.md`](NOTICE.md) and [`LICENSE`](LICENSE).
+
+## Research terminal
+
+The local React terminal connects company research, filing evidence, analyst approvals,
+strategy studies and paper backtests. See the [terminal guide](apps/terminal/README.md) and
+[current build state](docs/factory/STATE.md).

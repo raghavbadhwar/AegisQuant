@@ -15,15 +15,13 @@ from aegis.data import FixtureDataClient
 from aegis.fund.backtest import backtest_fund
 from aegis.fund.ledger import SQLiteRunLedger
 from aegis.fund.models import (
-    FixtureForecastProvider,
-    ForecastProvider,
     HistoricalMultiStrategyFixtureProvider,
     MultiStrategyFixtureProvider,
     load_historical_artifact_manifest,
     load_replay_manifest,
 )
 from aegis.fund.run_cycle import run_cycle
-from aegis.fund.spec import load_fund_configuration, load_fund_mandate, load_fund_spec
+from aegis.fund.spec import load_fund_configuration, load_fund_mandate
 from aegis.fundamentals import (
     FixtureFundamentalProvider,
     load_fundamental_fixture,
@@ -35,10 +33,6 @@ from aegis.fundamentals.thesis import (
     compare_thesis_versions,
     read_thesis_reviews,
 )
-from aegis.harness.agent_loader import load_agent_tree
-from aegis.harness.graph import LangGraphForecastProvider
-from aegis.harness.model_router import ReplayModelProvider
-from aegis.harness.skill_loader import load_skill_tree
 from aegis.pit_data.builder import bootstrap as bootstrap_pit
 from aegis.pit_data.builder import ingest_sec, normalize_nport
 from aegis.pit_data.ledger import PITAvailabilityLedger
@@ -54,6 +48,7 @@ from aegis.quant_research.demo import (
 from aegis.reporting import dossier_html, dossier_json, dossier_markdown
 from aegis.sources import RawStore, SourceGateway, SourcePlanner, SourceRegistry
 from aegis.sources.adapters import DirectHTTPConnector
+from apps.replay_service import run_frozen_replay
 
 app = typer.Typer(
     name="aegis",
@@ -447,35 +442,13 @@ def replay(
     desk: Annotated[str, typer.Option(help="Research provider: graph or fixture")] = "graph",
 ) -> None:
     """Run a deterministic, network-denied, no-key replay cycle."""
-    manifest = load_replay_manifest(_project_path(case_path))
-    case = manifest.research_case()
-    fund = load_fund_spec(_project_path(manifest.fund_path))
-    data_client = FixtureDataClient(PROJECT_ROOT / "data/fixtures")
-    fixture_provider = FixtureForecastProvider(
-        _project_path(manifest.forecast_fixture), _project_path(manifest.evidence_fixture)
-    )
-    provider: ForecastProvider
-    if desk == "graph":
-        preflight = fixture_provider.research(
-            case, data_client.latest_snapshot(case.tickers, case.as_of)
-        )
-        provider = LangGraphForecastProvider(
-            ReplayModelProvider(_project_path(manifest.agent_output_fixture), case.case_id),
-            load_skill_tree(PROJECT_ROOT / "skills"),
-            load_agent_tree(PROJECT_ROOT / "aegis/agents"),
-            preflight.evidence,
-        )
-    elif desk == "fixture":
-        provider = fixture_provider
-    else:
+    if desk != "graph" and desk != "fixture":
         raise typer.BadParameter("desk must be 'graph' or 'fixture'")
-    record = run_cycle(
-        fund,
-        case,
-        SimBroker(float(fund.capital)),
-        data_client,
-        provider,
-        SQLiteRunLedger(_project_path(ledger)),
+    record = run_frozen_replay(
+        PROJECT_ROOT,
+        _project_path(case_path),
+        _project_path(ledger),
+        "graph" if desk == "graph" else "fixture",
     )
     typer.echo(record.canonical())
 

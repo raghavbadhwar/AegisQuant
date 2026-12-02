@@ -15,7 +15,7 @@ jobs:
       - uses: astral-sh/setup-uv@v6
         with:
           enable-cache: true
-      - run: uv sync --frozen --extra lab --extra dashboard
+      - run: uv sync --frozen --extra lab --extra dashboard --extra terminal
       - run: uv run ruff check aegis apps tests scripts/generate_demo_data.py
       - run: uv run ruff format --check aegis apps tests scripts/generate_demo_data.py
       - run: uv run mypy aegis apps
@@ -27,3 +27,26 @@ jobs:
           cmp /tmp/a.json /tmp/b.json
       - name: Require clean worktree
         run: test -z "$(git status --porcelain=v1 --untracked-files=all)"
+
+  terminal:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: apps/terminal/package-lock.json
+      - run: uv sync --frozen --extra lab --extra dashboard --extra terminal
+      - working-directory: apps/terminal
+        run: |
+          npm ci
+          npm run build
+          npx playwright install --with-deps chromium
+          npm run test
