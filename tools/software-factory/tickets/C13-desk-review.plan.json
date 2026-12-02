@@ -1,0 +1,76 @@
+{
+  "ticket": "C13-desk-review",
+  "base": "0613dbcc12676264b3ea39e27762f6cf3543be7b",
+  "contract": "desk-review.md",
+  "sources": "C13-desk-review.sources.json",
+  "public_question": "What scope do standardized aggregate filing values represent, and why should an interface distinguish segment and issuer-wide data?",
+  "reads": [],
+  "tasks": [
+    {
+      "id": "evidence",
+      "role": "research",
+      "depends_on": [],
+      "max_attempts": 2,
+      "goal": "Cite the approved SEC scope and indicate what requires an original issuer filing.",
+      "reuse_source_ids": [
+        "sec-xbrl-scope"
+      ],
+      "reuse_reason": "The SEC scope is already pinned. The read-only compare pattern is pinned separately in the UI contract."
+    },
+    {
+      "id": "implementation",
+      "role": "build",
+      "depends_on": [],
+      "max_attempts": 2,
+      "owns": [
+        "apps/desk/src/main.tsx",
+        "apps/desk/src/Review.tsx",
+        "apps/desk/src/style.css"
+      ],
+      "goal": "Build the accessible read-only filing desk. Compare selected thesis revisions, show evidence added or removed, and label fixtures."
+    },
+    {
+      "id": "acceptance",
+      "role": "test",
+      "depends_on": [],
+      "max_attempts": 2,
+      "owns": [
+        "apps/desk/tests/review.test.tsx",
+        "apps/desk/tests/review.spec.ts"
+      ],
+      "goal": "Exercise empty/source and period-mismatch states; use the existing reviewer journey to show an unchanged conclusion with new evidence. Do not add a second browser journey for comparison."
+    },
+    {
+      "id": "integration",
+      "role": "integrate",
+      "depends_on": [
+        "evidence",
+        "implementation",
+        "acceptance"
+      ],
+      "max_attempts": 2
+    },
+    {
+      "id": "examination",
+      "role": "review",
+      "depends_on": [
+        "integration",
+        "evidence"
+      ],
+      "max_attempts": 2,
+      "goal": "Review the exact candidate and independent check evidence. Give specific blocking reasons for rejection."
+    },
+    {
+      "id": "handoff",
+      "role": "release",
+      "depends_on": [
+        "examination",
+        "integration",
+        "acceptance",
+        "evidence"
+      ],
+      "max_attempts": 2
+    }
+  ],
+  "profile": "web"
+}

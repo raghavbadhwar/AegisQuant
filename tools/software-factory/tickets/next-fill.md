@@ -1,0 +1,7 @@
+# C11 · Decision time and simulated execution
+
+Repair the maintained historical route at the normal backtest entry point. A forecast that has consumed a completed closing bar can first transact at a later eligible observed price. Carry a pending intent; never use a later high, low, close or full-day volume for a new opening fill. Record the observation's source and distinguish decision time, eligible execution time and portfolio mark time. Distinguish a modeled opening fill from a guaranteed real fill. Use the existing shared risk and simulated broker path for all modes with an explicit versioned execution policy. Start long-only; preserve old receipt decoding and classify legacy runs.
+
+On a gap from 100 to 110 the prospective new long receives no overnight P&L. A position already held does. After the gap recompute buying power, costs and admissible size; do not silently create a negative cash balance. Include after-hours decisions, a holiday, missing open, halt, final-grid pending order and duplicate replay. The reviewer can refuse a change whose scoped files do not permit preserving historical compatibility. Split the ticket under a new manifest when receipt or schema migration is required. Never patch around a sealed regression or add a live broker.
+
+Engineering truth: project fixtures can test the timeline. A historical universe with delisted securities, corporate actions and licensed prices is still a separate release requirement.

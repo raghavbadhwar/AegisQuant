@@ -1,0 +1,221 @@
+{
+  "scope": "Current factory profile, using recorded worker submissions and isolated Linux verification. No GitHub writes. Product patch bytes match the originally qualified patch.",
+  "clean_run_test_case_executions": {
+    "previous": 319,
+    "current": 279,
+    "breakdown": "Previously 22 at integration, 22 at handoff plus 275 in the full suite. Now 4 at integration plus 275 once at release. Static gates remain."
+  },
+  "factory_qualification": "29 tests and 6 subtests passed, Ruff check and format passed for 20 factory files.",
+  "source_reuse": "Pinned sources reused on the C05 run. Existing QA selection verified without worker calls and a missing committed test rejected.",
+  "ui": "Exact-digest and pinned-image reuse tested against a mocked Docker adapter. Fresh browser execution not verified on this host.",
+  "local_model": "No local model inference required for the recorded replay.",
+  "runs": {
+    "normal": {
+      "phases": {
+        "evidence": {
+          "status": "passed",
+          "attempts": 1
+        },
+        "implementation": {
+          "status": "passed",
+          "attempts": 1
+        },
+        "acceptance": {
+          "status": "passed",
+          "attempts": 1
+        },
+        "integration": {
+          "status": "passed",
+          "attempts": 1
+        },
+        "examination": {
+          "status": "passed",
+          "attempts": 1
+        },
+        "handoff": {
+          "status": "passed",
+          "attempts": 1
+        }
+      },
+      "checks": {
+        "integration": [
+          {
+            "argv": [
+              "python",
+              "-m",
+              "pytest",
+              "-q",
+              "-p",
+              "no:cacheprovider",
+              "tests/fundamentals/test_filing_change.py::test_margin_scale_lineage_and_permutation_stability",
+              "tests/fundamentals/test_filing_change.py::test_balances_are_monetary_instants",
+              "tests/fundamentals/test_factory_independent.py::test_late_prior_period_amendment_uses_the_precise_visibility_instant"
+            ],
+            "backend": "bwrap",
+            "result": "4 passed in 0.49s"
+          }
+        ],
+        "handoff": [
+          {
+            "argv": [
+              "python",
+              "-m",
+              "ruff",
+              "check",
+              "--no-cache",
+              "."
+            ],
+            "backend": "bwrap",
+            "result": "All checks passed!"
+          },
+          {
+            "argv": [
+              "python",
+              "-m",
+              "ruff",
+              "format",
+              "--check",
+              "--no-cache",
+              "."
+            ],
+            "backend": "bwrap",
+            "result": "263 files already formatted"
+          },
+          {
+            "argv": [
+              "python",
+              "-m",
+              "mypy",
+              "--cache-dir=/tmp/mypy-cache",
+              "aegis",
+              "apps"
+            ],
+            "backend": "bwrap",
+            "result": "Success: no issues found in 131 source files"
+          },
+          {
+            "argv": [
+              "python",
+              "-m",
+              "pytest",
+              "-q",
+              "-p",
+              "no:cacheprovider"
+            ],
+            "backend": "bwrap",
+            "result": "275 passed in 37.97s"
+          }
+        ]
+      },
+      "patch_sha256": "cbcff8ac242a213dc97cb733092b875bb0d8162480802ebbb39793fa7394eda0",
+      "candidate_sha256": "99eaa9d1baa1f760cfa9063feeb4c563a0bb93fe64796ffee30179d6df1e1e38",
+      "base": "0613dbcc12676264b3ea39e27762f6cf3543be7b"
+    },
+    "repair": {
+      "phases": {
+        "evidence": {
+          "status": "passed",
+          "attempts": 1
+        },
+        "implementation": {
+          "status": "passed",
+          "attempts": 1
+        },
+        "acceptance": {
+          "status": "passed",
+          "attempts": 1
+        },
+        "integration": {
+          "status": "passed",
+          "attempts": 2
+        },
+        "examination": {
+          "status": "passed",
+          "attempts": 1
+        },
+        "handoff": {
+          "status": "passed",
+          "attempts": 1
+        }
+      },
+      "checks": {
+        "integration": [
+          {
+            "argv": [
+              "python",
+              "-m",
+              "pytest",
+              "-q",
+              "-p",
+              "no:cacheprovider",
+              "tests/fundamentals/test_filing_change.py::test_margin_scale_lineage_and_permutation_stability",
+              "tests/fundamentals/test_filing_change.py::test_balances_are_monetary_instants",
+              "tests/fundamentals/test_factory_independent.py::test_late_prior_period_amendment_uses_the_precise_visibility_instant"
+            ],
+            "backend": "bwrap",
+            "result": "4 passed in 0.47s"
+          }
+        ],
+        "handoff": [
+          {
+            "argv": [
+              "python",
+              "-m",
+              "ruff",
+              "check",
+              "--no-cache",
+              "."
+            ],
+            "backend": "bwrap",
+            "result": "All checks passed!"
+          },
+          {
+            "argv": [
+              "python",
+              "-m",
+              "ruff",
+              "format",
+              "--check",
+              "--no-cache",
+              "."
+            ],
+            "backend": "bwrap",
+            "result": "263 files already formatted"
+          },
+          {
+            "argv": [
+              "python",
+              "-m",
+              "mypy",
+              "--cache-dir=/tmp/mypy-cache",
+              "aegis",
+              "apps"
+            ],
+            "backend": "bwrap",
+            "result": "Success: no issues found in 131 source files"
+          },
+          {
+            "argv": [
+              "python",
+              "-m",
+              "pytest",
+              "-q",
+              "-p",
+              "no:cacheprovider"
+            ],
+            "backend": "bwrap",
+            "result": "275 passed in 38.38s"
+          }
+        ]
+      },
+      "patch_sha256": "cbcff8ac242a213dc97cb733092b875bb0d8162480802ebbb39793fa7394eda0",
+      "candidate_sha256": "99eaa9d1baa1f760cfa9063feeb4c563a0bb93fe64796ffee30179d6df1e1e38",
+      "base": "0613dbcc12676264b3ea39e27762f6cf3543be7b"
+    }
+  },
+  "prior_factory_evidence": {
+    "model_server": "Loopback mock tested; new live Ollama model inference not run",
+    "ui": "Strict TypeScript, Vitest and Vite passed on a synthetic fixture. Docker not available here; Chromium distribution download returned 403. Browser gate is unverified.",
+    "campaign": "2 independent tickets dispatched, 3 requests each, 6 slots; both waiting for new exchange workers, no combined patch claimed"
+  }
+}

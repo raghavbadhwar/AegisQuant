@@ -1,0 +1,11 @@
+# Operator-built verifier. Build from a context containing only the reviewed
+# pyproject.toml and uv.lock. Pin the resulting local image ID for a factory run.
+FROM python:3.12-slim
+RUN apt-get update && apt-get install -y --no-install-recommends git ca-certificates && rm -rf /var/lib/apt/lists/*
+RUN python -m pip install --no-cache-dir uv==0.13.9
+ENV UV_PROJECT_ENVIRONMENT=/opt/aq-venv UV_PYTHON_DOWNLOADS=never
+WORKDIR /opt/aq-build
+COPY pyproject.toml uv.lock ./
+RUN uv sync --frozen --no-install-project --group dev --extra sources --extra lab --extra dashboard
+ENV PATH=/opt/aq-venv/bin:$PATH
+WORKDIR /work

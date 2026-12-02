@@ -10,3 +10,9 @@
 8. Learning output is candidate-only. Promotion always requires a human decision.
 9. Prefer the smallest explicit implementation; do not remove validation, provenance, audit, or safety controls as “simplification.”
 10. Before release run pytest, Ruff, mypy, replay determinism, security tests, and ledger reconciliation.
+
+## Codex Cloud setup and work selection
+
+From the checkout root, run `bash scripts/codex-cloud-setup.sh` to install the locked development environment and exercise the existing research and replay paths. A prepared checkout can use `bash scripts/codex-cloud-smoke.sh` for a quick offline check. Use `.venv/bin/python` for project commands.
+
+For the filing-review upgrade, start with [the Cloud handoff](docs/codex-cloud/README.md) and [the build backlog](docs/codex-cloud/backlog.md). Keep the engineering rules above in force. Check the selected branch and existing implementations before starting a ticket. Pin the candidate before reporting test results.
