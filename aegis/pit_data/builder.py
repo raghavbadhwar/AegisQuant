@@ -112,7 +112,11 @@ def ingest_sec(
         # would point to an absent or disallowed document.
         sourced_facts = tuple(
             item.model_copy(
-                update={"available_at": max(item.available_at, captured_accessions[item.accession_number])}
+                update={
+                    "available_at": max(
+                        item.available_at, captured_accessions[item.accession_number]
+                    )
+                }
             )
             for item in client.company_facts(cik)
             if item.form in allowed_forms and item.accession_number in captured_accessions

@@ -44,7 +44,7 @@ def test_ingest_captures_original_and_amendment_with_one_ledger_row_each(
     submission_rows = {
         "accessionNumber": ["0000320193-25-000001", "0000320193-25-000002"],
         "filingDate": ["2025-05-01", "2025-06-01"],
-        "acceptanceDateTime": ["2025-05-01T20:00:00Z", "2025-06-01T17:00:00Z"],
+        "acceptanceDateTime": ["2025-05-02T01:00:00Z", "2025-06-01T17:00:00Z"],
         "reportDate": ["2025-03-31", "2025-03-31"],
         "form": ["10-Q", "10-Q/A"],
         "primaryDocument": list(archive),
@@ -65,7 +65,25 @@ def test_ingest_captures_original_and_amendment_with_one_ledger_row_each(
                 },
             }
         elif "/companyfacts/" in url:
-            payload = {"facts": {}}
+            payload = {
+                "facts": {
+                    "us-gaap": {
+                        "Revenues": {
+                            "units": {
+                                "USD": [
+                                    {
+                                        "val": 10,
+                                        "form": "10-Q",
+                                        "accn": "0000320193-25-000001",
+                                        "filed": "2025-05-01",
+                                        "end": "2025-03-31",
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                }
+            }
         else:
             return archive[url.rsplit("/", 1)[-1]]
         return json.dumps(payload).encode()
@@ -81,3 +99,7 @@ def test_ingest_captures_original_and_amendment_with_one_ledger_row_each(
     assert [item.form for item in captured] == ["10-Q", "10-Q/A"]
     assert captured[0].accepted_at is not None
     assert [Path(item.raw_path).read_bytes() for item in captured] == list(archive.values())
+    from aegis.pit_data.fundamentals import PITFundamentalFact
+
+    versions = (tmp_path / "normalized" / "fundamental_fact_versions.jsonl").read_text()
+    assert PITFundamentalFact.model_validate_json(versions).available_at == captured[0].available_at
