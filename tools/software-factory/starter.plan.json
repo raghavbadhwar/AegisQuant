@@ -1,0 +1,90 @@
+{
+  "ticket": "C05-quarterly-change",
+  "base": "0613dbcc12676264b3ea39e27762f6cf3543be7b",
+  "contract": "first_cycle/contract.md",
+  "sources": "sources.json",
+  "public_question": "Which published constraints affect comparisons of consolidated quarterly financial facts and decimal arithmetic?",
+  "reads": [
+    {
+      "path": "aegis/contracts/fundamentals.py",
+      "start": 39,
+      "end": 130
+    },
+    {
+      "path": "aegis/contracts/_base.py",
+      "start": 1,
+      "end": 80
+    }
+  ],
+  "tasks": [
+    {
+      "id": "evidence",
+      "role": "research",
+      "depends_on": [],
+      "max_attempts": 2,
+      "goal": "Supply narrowly sourced findings for comparable consolidated financial figures and precise arithmetic.",
+      "reuse_source_ids": [
+        "sec-xbrl-scope",
+        "decimal-exact"
+      ],
+      "reuse_reason": "The pinned SEC and Python excerpts already establish this ticket’s source-scope and arithmetic assumptions."
+    },
+    {
+      "id": "implementation",
+      "role": "build",
+      "depends_on": [],
+      "max_attempts": 2,
+      "owns": [
+        "aegis/fundamentals/filing_change.py"
+      ],
+      "goal": "Implement the comparison function and audited provenance contract."
+    },
+    {
+      "id": "acceptance",
+      "role": "test",
+      "depends_on": [],
+      "max_attempts": 2,
+      "owns": [
+        "tests/fundamentals/test_filing_change.py",
+        "tests/fundamentals/test_factory_independent.py"
+      ],
+      "goal": "Cover the comparison contract independently. During iteration run the representative metric and evidence-cutoff cases. The full release suite covers the remaining edge cases.",
+      "focused_tests": [
+        "tests/fundamentals/test_filing_change.py::test_margin_scale_lineage_and_permutation_stability",
+        "tests/fundamentals/test_filing_change.py::test_balances_are_monetary_instants",
+        "tests/fundamentals/test_factory_independent.py::test_late_prior_period_amendment_uses_the_precise_visibility_instant"
+      ]
+    },
+    {
+      "id": "integration",
+      "role": "integrate",
+      "depends_on": [
+        "evidence",
+        "implementation",
+        "acceptance"
+      ],
+      "max_attempts": 2
+    },
+    {
+      "id": "examination",
+      "role": "review",
+      "depends_on": [
+        "integration",
+        "evidence"
+      ],
+      "max_attempts": 2,
+      "goal": "Review the exact candidate and independent check evidence. Give specific blocking reasons for rejection."
+    },
+    {
+      "id": "handoff",
+      "role": "release",
+      "depends_on": [
+        "examination",
+        "integration",
+        "acceptance",
+        "evidence"
+      ],
+      "max_attempts": 2
+    }
+  ]
+}

@@ -1,5 +1,7 @@
 # AegisQuant
 
+[Codex Cloud setup, development priorities and first task](docs/codex-cloud/README.md)
+
 > Evidence-first agentic investment research, honest backtesting, deterministic risk, and governed self-improvement.
 
 AegisQuant is a capability-rich modular monolith for **investment research, backtesting, and simulated paper execution only**. Agents may investigate, interpret, challenge, and propose. Typed deterministic components validate evidence, calculate forecasts, construct portfolios, enforce risk, simulate fills, reconcile the ledger, and govern promotion.

@@ -1,0 +1,8 @@
+[
+  {
+    "id": "quantconnect-timestamp",
+    "url": "https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/trade-fills/supported-models/equity-model",
+    "text": "The model won't fill limit orders with stale data or data with the order timestamp to avoid look-ahead bias.",
+    "checked": "2026-12-03"
+  }
+]

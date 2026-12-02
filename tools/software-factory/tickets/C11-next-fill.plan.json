@@ -1,0 +1,82 @@
+{
+  "ticket": "C11-next-fill",
+  "base": "0613dbcc12676264b3ea39e27762f6cf3543be7b",
+  "contract": "next-fill.md",
+  "sources": "C11-next-fill.sources.json",
+  "public_question": "What timing rule avoids using stale or already observed observations as a fresh simulated execution?",
+  "reads": [
+    {
+      "path": "aegis/data/protocol.py",
+      "start": 1,
+      "end": 71
+    },
+    {
+      "path": "aegis/contracts/execution.py",
+      "start": 1,
+      "end": 160
+    }
+  ],
+  "tasks": [
+    {
+      "id": "evidence",
+      "role": "research",
+      "depends_on": [],
+      "max_attempts": 2,
+      "goal": "Report findings tightly scoped to the supplied official source and state the limits of the comparison."
+    },
+    {
+      "id": "implementation",
+      "role": "build",
+      "depends_on": [],
+      "max_attempts": 2,
+      "owns": [
+        "aegis/fund/backtest.py",
+        "aegis/fund/run_cycle.py",
+        "aegis/fund/execution.py",
+        "aegis/brokers/simulated.py"
+      ],
+      "goal": "Implement the scoped entry point in the versioned contract. Report any necessary changes outside the assigned scope."
+    },
+    {
+      "id": "acceptance",
+      "role": "test",
+      "depends_on": [],
+      "max_attempts": 2,
+      "owns": [
+        "tests/backtest/test_next_eligible_fill.py"
+      ],
+      "goal": "Write independent failing acceptance tests and edge cases from the contract; keep all existing checks sealed."
+    },
+    {
+      "id": "integration",
+      "role": "integrate",
+      "depends_on": [
+        "evidence",
+        "implementation",
+        "acceptance"
+      ],
+      "max_attempts": 2
+    },
+    {
+      "id": "examination",
+      "role": "review",
+      "depends_on": [
+        "integration",
+        "evidence"
+      ],
+      "max_attempts": 2,
+      "goal": "Review the exact candidate and independent check evidence. Give specific blocking reasons for rejection."
+    },
+    {
+      "id": "handoff",
+      "role": "release",
+      "depends_on": [
+        "examination",
+        "integration",
+        "acceptance",
+        "evidence"
+      ],
+      "max_attempts": 2
+    }
+  ]
+}

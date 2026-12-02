@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import sqlite3
 from datetime import date, datetime
 from pathlib import Path
 from typing import Annotated
@@ -28,6 +29,7 @@ from aegis.fundamentals import (
     load_fundamental_fixture,
     run_fundamental_graph,
 )
+from aegis.fundamentals.thesis import ThesisLedgerError, compare_thesis_versions
 from aegis.harness.agent_loader import load_agent_tree
 from aegis.harness.graph import LangGraphForecastProvider
 from aegis.harness.model_router import ReplayModelProvider
@@ -301,6 +303,26 @@ def research_company_command(
         _project_path(output).write_text(rendered)
     else:
         typer.echo(rendered, nl=False)
+
+
+@research_app.command("compare-thesis")
+def compare_thesis_command(
+    ticker: Annotated[str, typer.Argument(help="Ticker exactly as stored in this thesis ledger")],
+    ledger: Annotated[
+        Path, typer.Option("--ledger", help="Closed standalone thesis SQLite snapshot")
+    ],
+    old_version: Annotated[int, typer.Option("--old-version")],
+    new_version: Annotated[int, typer.Option("--new-version")],
+    as_of: Annotated[str, typer.Option("--as-of", help="ISO 8601 cutoff with a timezone offset")],
+) -> None:
+    """Compare a selected version pair and its evidence links without changing the ledger."""
+    try:
+        result = compare_thesis_versions(
+            _project_path(ledger), ticker, old_version, new_version, datetime.fromisoformat(as_of)
+        )
+    except (OSError, ValueError, sqlite3.Error, ThesisLedgerError) as exc:
+        raise typer.BadParameter(str(exc)) from exc
+    typer.echo(canonical_json(result))
 
 
 @demo_app.command("screen")

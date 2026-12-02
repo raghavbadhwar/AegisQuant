@@ -1,0 +1,16 @@
+[
+  {
+    "id": "sec-xbrl-scope",
+    "url": "https://www.sec.gov/search-filings/edgar-application-programming-interfaces",
+    "text": "Apply to the entire filing entity",
+    "checked": "2026-12-03",
+    "context": "Scope of SEC aggregated company-facts APIs; use source filings for more specific contexts."
+  },
+  {
+    "id": "decimal-exact",
+    "url": "https://docs.python.org/3.12/library/decimal.html",
+    "text": "Decimal numbers can be represented exactly.",
+    "checked": "2026-12-03",
+    "context": "Numeric representation; division still uses an explicit precision and rounding policy."
+  }
+]

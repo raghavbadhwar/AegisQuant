@@ -1,0 +1,79 @@
+{
+  "ticket": "C03-archive",
+  "base": "0613dbcc12676264b3ea39e27762f6cf3543be7b",
+  "contract": "archive-integrity.md",
+  "sources": "C03-archive.sources.json",
+  "public_question": "How can concurrent immutable records be published consistently on a local POSIX filesystem?",
+  "reads": [
+    {
+      "path": "aegis/pit_data/models.py",
+      "start": 1,
+      "end": 190
+    },
+    {
+      "path": "aegis/pit_data/ledger.py",
+      "start": 1,
+      "end": 116
+    }
+  ],
+  "tasks": [
+    {
+      "id": "evidence",
+      "role": "research",
+      "depends_on": [],
+      "max_attempts": 2,
+      "goal": "Report findings tightly scoped to the supplied official source and state the limits of the comparison."
+    },
+    {
+      "id": "implementation",
+      "role": "build",
+      "depends_on": [],
+      "max_attempts": 2,
+      "owns": [
+        "aegis/pit_data/builder.py"
+      ],
+      "goal": "Implement the scoped entry point in the versioned contract. Report any necessary changes outside the assigned scope."
+    },
+    {
+      "id": "acceptance",
+      "role": "test",
+      "depends_on": [],
+      "max_attempts": 2,
+      "owns": [
+        "tests/pit_data/test_concurrent_artifact_writer.py"
+      ],
+      "goal": "Write independent failing acceptance tests and edge cases from the contract; keep all existing checks sealed."
+    },
+    {
+      "id": "integration",
+      "role": "integrate",
+      "depends_on": [
+        "evidence",
+        "implementation",
+        "acceptance"
+      ],
+      "max_attempts": 2
+    },
+    {
+      "id": "examination",
+      "role": "review",
+      "depends_on": [
+        "integration",
+        "evidence"
+      ],
+      "max_attempts": 2,
+      "goal": "Review the exact candidate and independent check evidence. Give specific blocking reasons for rejection."
+    },
+    {
+      "id": "handoff",
+      "role": "release",
+      "depends_on": [
+        "examination",
+        "integration",
+        "acceptance",
+        "evidence"
+      ],
+      "max_attempts": 2
+    }
+  ]
+}

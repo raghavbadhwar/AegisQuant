@@ -1,0 +1,184 @@
+"""Comparable as-filed changes for three quarterly industrial-company metrics."""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from dataclasses import dataclass
+from datetime import date, datetime
+from decimal import ROUND_HALF_EVEN, Context, Decimal, localcontext
+from typing import Literal
+
+from aegis.contracts import FilingFact
+
+Metric = Literal["gross_margin_pct", "inventory_balance", "net_trade_receivables"]
+_CONCEPTS: dict[str, str] = {
+    "GrossProfit": "gross_profit",
+    "Revenues": "net_sales",
+    "SalesRevenueNet": "net_sales",
+    "RevenueFromContractWithCustomerExcludingAssessedTax": "net_sales",
+    "InventoryNet": "inventory",
+    "AccountsReceivableNetCurrent": "receivables",
+}
+_INPUTS = {
+    "gross_margin_pct": ("gross_profit", "net_sales"),
+    "inventory_balance": ("inventory",),
+    "net_trade_receivables": ("receivables",),
+}
+
+
+@dataclass(frozen=True)
+class ContextFact:
+    """An existing source-linked fact plus identity resolved by the filing parser."""
+
+    fact: FilingFact
+    issuer_id: str
+    dimensions: tuple[tuple[str, str], ...] | None
+
+
+@dataclass(frozen=True)
+class Observation:
+    issuer_id: str
+    fiscal_year: int
+    fiscal_quarter: str
+    start: date | None
+    end: date
+    value: Decimal
+    value_unit: str
+    denomination: str
+    source_ids: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class MetricChange:
+    metric: Metric
+    as_of: datetime
+    status: Literal["compared", "abstained"]
+    reason: str | None = None
+    previous: Observation | None = None
+    current: Observation | None = None
+    delta: Decimal | None = None
+    delta_unit: str | None = None
+
+
+class _Unsupported(ValueError):
+    """A safe comparison cannot be made from the supplied source cells."""
+
+
+def _observation(metric: Metric, packet: Sequence[ContextFact], cutoff: datetime) -> Observation:
+    expected = _INPUTS[metric]
+    chosen: dict[str, ContextFact] = {}
+    for cell in packet:
+        f = cell.fact
+        if max(f.accepted_at, f.available_at) > cutoff:
+            raise _Unsupported("input_after_cutoff")
+        if f.period_end > f.accepted_at.date():
+            raise _Unsupported("filing_precedes_period_end")
+        if cell.dimensions != () or not cell.issuer_id.strip():
+            raise _Unsupported("unverified_consolidated_context")
+        if f.statement_scope != "continuing_operations" or f.is_one_time:
+            raise _Unsupported("unsupported_accounting_scope")
+        if f.form not in {"10-Q", "10-Q/A", "10-K", "10-K/A"}:
+            raise _Unsupported("unsupported_form")
+        if f.fiscal_period not in {"Q1", "Q2", "Q3", "Q4"}:
+            raise _Unsupported("not_a_fiscal_quarter")
+        if f.unit != "USD":
+            raise _Unsupported("unsupported_denomination")
+        # Accept only the parser's canonical US-GAAP concepts or their bare aliases.
+        role = _CONCEPTS.get(f.concept.removeprefix("us-gaap:"))
+        if role is None or role not in expected:
+            raise _Unsupported("unexpected_concept")
+        if role in chosen:
+            raise _Unsupported("ambiguous_input")
+        chosen[role] = cell
+    if len(chosen) != len(expected):
+        raise _Unsupported("missing_input")
+    selected = [chosen[role] for role in expected]
+    first = selected[0]
+    facts = [entry.fact for entry in selected]
+    base = first.fact
+    if len({fact.fact_id for fact in facts}) != len(facts):
+        raise _Unsupported("duplicate_source_id")
+    contexts = {
+        (
+            entry.issuer_id,
+            f.ticker,
+            f.accession_number,
+            f.raw_content_hash,
+            f.form,
+            f.period_start,
+            f.period_end,
+            f.fiscal_year,
+            f.fiscal_period,
+        )
+        for entry, f in zip(selected, facts, strict=True)
+    }
+    if len(contexts) != 1:
+        raise _Unsupported("inconsistent_input_context")
+    if metric == "gross_margin_pct":
+        if (
+            base.period_start is None
+            or not 84 <= (base.period_end - base.period_start).days + 1 <= 98
+        ):
+            raise _Unsupported("not_a_standalone_quarter")
+        if facts[1].value <= 0:
+            raise _Unsupported("nonpositive_sales")
+        value = facts[0].value * 100 / facts[1].value
+        unit = "percent"
+    else:
+        if base.period_start is not None:
+            raise _Unsupported("balance_requires_instant")
+        value = base.value
+        unit = base.unit
+    return Observation(
+        first.issuer_id,
+        base.fiscal_year,
+        base.fiscal_period,
+        base.period_start,
+        base.period_end,
+        value,
+        unit,
+        base.unit,
+        tuple(f.fact_id for f in facts),
+    )
+
+
+def compare_filing_metric(
+    metric: Metric,
+    previous: Sequence[ContextFact],
+    current: Sequence[ContextFact],
+    *,
+    as_of: datetime,
+) -> MetricChange:
+    """Compare eligible YoY fiscal quarters and return an explicit unsupported state."""
+    if metric not in _INPUTS:
+        raise ValueError("unknown metric")
+    if as_of.utcoffset() is None:
+        raise ValueError("as_of must be timezone-aware")
+    with localcontext(Context(prec=34, rounding=ROUND_HALF_EVEN)):
+        try:
+            old = _observation(metric, previous, as_of)
+            new = _observation(metric, current, as_of)
+            if old.issuer_id != new.issuer_id:
+                raise _Unsupported("issuer_mismatch")
+            if old.fiscal_quarter != new.fiscal_quarter or new.fiscal_year != old.fiscal_year + 1:
+                raise _Unsupported("not_same_quarter_year_over_year")
+            if not 350 <= (new.end - old.end).days <= 380:
+                raise _Unsupported("incomparable_calendar")
+            if old.start is not None and new.start is not None:
+                duration_change = (new.end - new.start) - (old.end - old.start)
+                if abs(duration_change.days) > 3:
+                    raise _Unsupported("incomparable_quarter_length")
+            if set(old.source_ids).intersection(new.source_ids):
+                raise _Unsupported("duplicate_source_id")
+        except _Unsupported as exc:
+            return MetricChange(metric, as_of, "abstained", reason=str(exc))
+        unit = "percentage_points" if metric == "gross_margin_pct" else new.denomination
+        return MetricChange(
+            metric,
+            as_of,
+            "compared",
+            previous=old,
+            current=new,
+            delta=new.value - old.value,
+            delta_unit=unit,
+        )
