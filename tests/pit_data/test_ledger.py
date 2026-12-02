@@ -148,3 +148,30 @@ def test_load_snapshot_rejects_artifact_hash_drift(tmp_path: Path) -> None:
     )
     with pytest.raises(PITLedgerError, match="hash mismatch"):
         load_snapshot(snapshot)
+
+
+def test_current_ticker_directory_cannot_supply_a_historical_universe(tmp_path: Path) -> None:
+    current = security().model_copy(update={"source_version": "company-tickers"})
+    ledger = PITAvailabilityLedger(
+        (artifact("old", datetime(2021, 8, 1, tzinfo=UTC), "a" * 64),),
+        (current,),
+    )
+    with pytest.raises(PITLedgerError, match="historical security mappings"):
+        ledger.write_snapshot(
+            tmp_path, datetime(2021, 9, 15, tzinfo=UTC), ("AAPL",), dataset_version="sec-v1"
+        )
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_snapshot_excludes_current_ticker_match_for_different_historical_issuer(
+    tmp_path: Path,
+) -> None:
+    known = artifact("historical", datetime(2021, 8, 1, tzinfo=UTC), "a" * 64)
+    unrelated = artifact("unrelated", datetime(2021, 8, 1, tzinfo=UTC), "b" * 64)
+    unrelated = unrelated.model_copy(update={"security_id": "us:unrelated"})
+    ledger = PITAvailabilityLedger((known, unrelated), (security(),))
+    result = ledger.write_snapshot(
+        tmp_path, datetime(2021, 9, 15, tzinfo=UTC), ("AAPL",), dataset_version="sec-v1"
+    )
+    manifest, _ = load_snapshot(result)
+    assert manifest.artifact_ids == ("historical",)

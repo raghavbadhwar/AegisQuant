@@ -57,6 +57,7 @@ class SecFiling(BaseModel):
     primary_document: str = Field(min_length=1)
     period_end: datetime | None = None
     filed_at: datetime
+    accepted_at: datetime | None = None
     available_at: datetime
 
     @field_validator("accession_number")
@@ -72,6 +73,10 @@ class SecFiling(BaseModel):
             raise ValueError("SEC filing timestamps must be timezone-aware")
         if self.available_at < self.filed_at:
             raise ValueError("SEC availability cannot precede filing time")
+        if self.accepted_at is not None and (
+            self.accepted_at.utcoffset() is None or self.accepted_at > self.available_at
+        ):
+            raise ValueError("SEC acceptance time must be timezone-aware and publicly available")
         return self
 
 
@@ -250,6 +255,12 @@ class SecPITClient:
                         continue
                     filed = datetime.fromisoformat(recent["filingDate"][index]).replace(tzinfo=UTC)
                     report = recent["reportDate"][index]
+                    acceptance_dates = recent.get("acceptanceDateTime")
+                    accepted_value = acceptance_dates[index] if acceptance_dates else None
+                    accepted = datetime.fromisoformat(accepted_value) if accepted_value else None
+                    if accepted is not None and accepted.utcoffset() is None:
+                        accepted = None
+                    available = _date_only_available_at(recent["filingDate"][index])
                     result.append(
                         SecFiling(
                             cik=normalized,
@@ -261,7 +272,8 @@ class SecPITClient:
                             if report
                             else None,
                             filed_at=filed,
-                            available_at=_date_only_available_at(recent["filingDate"][index]),
+                            accepted_at=accepted,
+                            available_at=max(available, accepted) if accepted else available,
                         )
                     )
             except (KeyError, IndexError, TypeError, ValueError) as exc:

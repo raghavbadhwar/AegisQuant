@@ -8,6 +8,7 @@ from pathlib import Path
 from aegis.contracts import canonical_json
 from aegis.sources.raw_store import RawStore
 
+from .archive import PITArchiveError, append_artifacts
 from .fundamentals import PITFundamentalFact, normalize_sec_facts
 from .models import PITArtifact, SecurityMasterRecord
 from .nport import NPortHolding, normalize_nport_holdings
@@ -36,16 +37,6 @@ def bootstrap(root: str | Path) -> Path:
             "as release or performance evidence.\n"
         )
     return path
-
-
-def _append_immutable(path: Path, rows: tuple[PITArtifact, ...]) -> None:
-    existing = path.read_text().splitlines() if path.exists() else []
-    known = {PITArtifact.model_validate_json(row).artifact_id for row in existing if row}
-    additions = [canonical_json(row) for row in rows if row.artifact_id not in known]
-    if additions:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        with path.open("a") as handle:
-            handle.write("".join(value + "\n" for value in additions))
 
 
 def ingest_sec(
@@ -79,12 +70,12 @@ def ingest_sec(
                 ticker=ticker,
                 cik=cik,
                 issuer=ticker,
-                valid_from=datetime(1900, 1, 1, tzinfo=UTC),
+                valid_from=datetime.now(UTC),
                 source="SEC_EDGAR",
                 source_version="company-tickers",
             )
         )
-        captured_accessions: set[str] = set()
+        captured_accessions: dict[str, datetime] = {}
         for filing in filings:
             if (
                 filing.form not in allowed_forms
@@ -93,7 +84,7 @@ def ingest_sec(
             ):
                 continue
             receipt = client.filing_document(filing)
-            captured_accessions.add(filing.accession_number)
+            captured_accessions[filing.accession_number] = filing.available_at
             built.append(
                 PITArtifact(
                     artifact_id=f"sec:{cik}:{filing.accession_number}",
@@ -106,6 +97,7 @@ def ingest_sec(
                     accession=filing.accession_number,
                     period_end=filing.period_end,
                     filed_at=filing.filed_at,
+                    accepted_at=filing.accepted_at,
                     available_at=filing.available_at,
                     ingested_at=receipt.fetched_at,
                     raw_path=receipt.raw_uri,
@@ -119,12 +111,17 @@ def ingest_sec(
         # filing artifact in this run; otherwise the fact's claimed raw lineage
         # would point to an absent or disallowed document.
         sourced_facts = tuple(
-            item
+            item.model_copy(
+                update={"available_at": max(item.available_at, captured_accessions[item.accession_number])}
+            )
             for item in client.company_facts(cik)
             if item.form in allowed_forms and item.accession_number in captured_accessions
         )
         normalized_facts.extend(normalize_sec_facts(ticker, sourced_facts))
-    _append_immutable(lake / "normalized" / "artifact_ledger.jsonl", tuple(built))
+    try:
+        captured = append_artifacts(lake / "normalized" / "artifact_ledger.jsonl", tuple(built))
+    except PITArchiveError as exc:
+        raise PITBuildError(str(exc)) from exc
     facts_path = lake / "normalized" / "fundamental_fact_versions.jsonl"
     known_fact_versions = set(facts_path.read_text().splitlines()) if facts_path.exists() else set()
     new_fact_rows = [canonical_json(item) for item in normalized_facts]
@@ -152,7 +149,7 @@ def ingest_sec(
     if security_additions:
         with security_path.open("a") as handle:
             handle.write("".join(item + "\n" for item in security_additions))
-    return tuple(built)
+    return captured
 
 
 def normalize_nport(
