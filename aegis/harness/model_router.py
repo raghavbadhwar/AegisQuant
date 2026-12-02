@@ -42,12 +42,15 @@ class ReplayModelProvider:
         self.path = Path(fixture_path).resolve()
         if not self.path.is_file():
             raise ModelProviderError(f"missing replay model fixture: {self.path}")
-        raw = self.path.read_bytes()
         try:
-            payload = json.loads(raw)
-        except Exception as exc:
+            payload = json.loads(self.path.read_bytes())
+            self.fixture_hash = canonical_sha256(payload)
+        except OSError as exc:
+            raise ModelProviderError("replay model fixture could not be read") from exc
+        except ValueError as exc:
             raise ModelProviderError("invalid replay model fixture JSON") from exc
-        self.fixture_hash = canonical_sha256(payload)
+        if not isinstance(payload, dict):
+            raise ModelProviderError("replay model fixture schema is invalid")
         if payload.get("case_id") != expected_case_id:
             raise ModelProviderError("replay model fixture case mismatch")
         version = payload.get("version")

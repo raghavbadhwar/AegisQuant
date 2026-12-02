@@ -70,3 +70,10 @@ def test_replay_model_provider_normalizes_malformed_json(tmp_path: Path) -> None
     fixture.write_text("{not-json", encoding="utf-8")
     with pytest.raises(ModelProviderError, match="invalid replay model fixture JSON"):
         ReplayModelProvider(fixture, "case")
+
+
+def test_replay_model_provider_rejects_non_object_fixture(tmp_path: Path) -> None:
+    fixture = tmp_path / "list.json"
+    fixture.write_text("[]", encoding="utf-8")
+    with pytest.raises(ModelProviderError, match="fixture schema is invalid"):
+        ReplayModelProvider(fixture, "case")
