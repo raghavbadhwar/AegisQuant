@@ -77,6 +77,8 @@ class SimBroker:
         orders: tuple[Order, ...],
         policy: RiskPolicy,
         filled_at: datetime,
+        *,
+        cash_floor: Decimal | None = None,
     ) -> tuple[Fill, ...]:
         """Validate and simulate all fills on copies, then commit once."""
         cash = self._cash
@@ -97,11 +99,13 @@ class SimBroker:
             quantity = int(quantity_decimal)
             reference = Decimal(str(order.reference_price))
             direction = Decimal("1") if order.side == "buy" else Decimal("-1")
-            fill_price = (reference * (Decimal("1") + direction * slippage_rate)).quantize(
-                Decimal("0.000001"), rounding=ROUND_HALF_UP
-            )
+            fill_price = _fill_price(reference, direction, slippage_rate)
+            if order.side == "buy" and cash_floor is not None:
+                quantity = _affordable_quantity(quantity, fill_price, fee_rate, cash - cash_floor)
+                if quantity == 0:
+                    continue
             notional = fill_price * quantity
-            fee = (notional * fee_rate).quantize(_CENT, rounding=ROUND_HALF_UP)
+            fee = _commission(notional, fee_rate)
             slippage = (abs(fill_price - reference) * quantity).quantize(
                 _CENT, rounding=ROUND_HALF_UP
             )
@@ -173,3 +177,40 @@ class SimBroker:
                 )
             )
         return tuple(positions)
+
+
+def _fill_price(reference: Decimal, direction: Decimal, slippage_rate: Decimal) -> Decimal:
+    return (reference * (Decimal(1) + direction * slippage_rate)).quantize(
+        Decimal("0.000001"), rounding=ROUND_HALF_UP
+    )
+
+
+def _commission(notional: Decimal, fee_rate: Decimal) -> Decimal:
+    return (notional * fee_rate).quantize(_CENT, rounding=ROUND_HALF_UP)
+
+
+def _affordable_quantity(
+    shares: int, price: Decimal, fee_rate: Decimal, buying_power: Decimal
+) -> int:
+    low, high = 0, shares
+    while low < high:
+        candidate = (low + high + 1) // 2
+        notional = candidate * price
+        if notional + _commission(notional, fee_rate) <= buying_power:
+            low = candidate
+        else:
+            high = candidate - 1
+    return low
+
+
+def estimated_execution_cost(orders: tuple[Order, ...], policy: RiskPolicy) -> Decimal:
+    """Account for the existing broker's price impact and cent-rounded commission."""
+    cost = Decimal(0)
+    for order in orders:
+        reference = Decimal(str(order.reference_price))
+        quantity = Decimal(str(order.quantity))
+        direction = Decimal(1) if order.side == "buy" else Decimal(-1)
+        price = _fill_price(reference, direction, Decimal(str(policy.slippage_bps)) / _BPS)
+        cost += abs(price - reference) * quantity
+        cost += _commission(price * quantity, Decimal(str(policy.commission_bps)) / _BPS)
+    return cost

@@ -16,7 +16,7 @@ from aegis.contracts import (
     canonical_sha256,
 )
 from aegis.data import DataClient, DataIntegrityError, PointInTimeViolation
-from aegis.fund.execution import build_orders
+from aegis.fund.execution import OpeningWindow, build_orders, execute_at_open
 from aegis.fund.ledger import CycleRecord, SQLiteRunLedger
 from aegis.fund.models import ForecastProvider
 from aegis.fund.spec import FundConfiguration
@@ -46,11 +46,15 @@ def run_cycle(
     data_client: DataClient,
     forecast_provider: ForecastProvider,
     ledger: SQLiteRunLedger | None = None,
+    *,
+    opening_window: OpeningWindow | None = None,
 ) -> CycleRecord:
     """Run the sole deterministic portfolio/risk/simulated-execution path."""
     risk_policy = fund.master_risk if isinstance(fund, FundMandate) else fund.risk
     if broker.is_live_broker:
         raise RuntimeError("live brokers are forbidden")
+    if opening_window is not None and case.mode != "historical":
+        raise RuntimeError("fixture opening observations require historical mode")
     if case.mode in {"replay", "historical"} and (
         data_client.network_enabled or forecast_provider.network_enabled
     ):
@@ -140,7 +144,29 @@ def run_cycle(
     fills: tuple[Fill, ...] = ()
     before_execution = broker.state()
     hold_existing_book = bool(held) and proposal.target_weights == current_weights
-    if risk.decision.approved and not hold_existing_book:
+    opening_execution = None
+    mark_at = case.created_at
+    if opening_window is not None:
+        try:
+            opening = execute_at_open(
+                opening_window,
+                case=case,
+                broker=broker,
+                policy=risk_policy,
+                proposal=proposal,
+                decision_risk=risk,
+                decision_marks=marks,
+                sector_by_ticker=sector_by_ticker,
+                strategy_allocations=strategy_allocations,
+                dataset_hash=data_client.dataset_hash,
+            )
+        except Exception:
+            broker.restore(before_execution)
+            raise
+        marks, orders, fills = opening.marks, opening.orders, opening.fills
+        opening_execution = opening.trace
+        mark_at = opening_execution.mark_at
+    elif risk.decision.approved and not hold_existing_book:
         orders = build_orders(
             case_id=case.case_id,
             final_weights=risk.decision.final_weights,
@@ -152,7 +178,7 @@ def run_cycle(
         )
         fills = broker.execute_batch(orders, risk_policy, case.created_at)
 
-    positions = broker.positions(marks, case.created_at)
+    positions = broker.positions(marks, mark_at)
     nav_after_decimal = broker.equity(marks)
     if broker.cash < 0:
         broker.restore(before_execution)
@@ -221,6 +247,11 @@ def run_cycle(
                     (ticker, str(cost)) for ticker, cost in before_execution.average_costs
                 ],
             },
+            **(
+                {"opening_execution": opening_execution.model_dump(mode="json")}
+                if opening_execution is not None
+                else {}
+            ),
         }
     )[:32]
     record = CycleRecord(
@@ -245,6 +276,7 @@ def run_cycle(
         nav_after=float(nav_after_decimal),
         master_portfolio=master_portfolio,
         quant_research_bundle=dossier.quant_research_bundle,
+        opening_execution=opening_execution,
     )
     if ledger is not None:
         try:

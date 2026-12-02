@@ -22,6 +22,7 @@ from aegis.contracts import (
     canonical_sha256,
 )
 from aegis.data import MarketSnapshot
+from aegis.fund.execution import OpeningExecution
 from aegis.fund.models import ResearchDossier
 from aegis.fund.spec import FundSpec
 from aegis.observability import ReproducibilityManifest
@@ -56,6 +57,7 @@ class CycleRecord(BaseModel):
     nav_after: float
     master_portfolio: MasterPortfolio | None = None
     quant_research_bundle: QuantResearchBundle | None = None
+    opening_execution: OpeningExecution | None = None
 
     @model_validator(mode="after")
     def schema_matches_fund_generation(self) -> CycleRecord:
@@ -82,6 +84,21 @@ class CycleRecord(BaseModel):
             or self.quant_research_bundle is not None
         ):
             raise ValueError("legacy cycles must retain v1 schema without institutional traces")
+        execution = self.opening_execution
+        if execution is not None:
+            if self.case.mode != "historical" or execution.decision_at != max(
+                self.case.as_of, self.case.created_at
+            ):
+                raise ValueError("opening execution is not bound to the historical decision")
+            if execution.eligible_at is not None and (
+                execution.eligible_at <= execution.decision_at
+                or execution.eligible_at != execution.mark_at
+            ):
+                raise ValueError("historical opening must occur strictly after the decision")
+            if any(fill.filled_at != execution.eligible_at for fill in self.fills):
+                raise ValueError("historical fills must use the recorded eligible opening")
+            if any(position.as_of != execution.mark_at for position in self.positions):
+                raise ValueError("historical positions must use the recorded mark time")
         return self
 
     def canonical_payload(self) -> dict[str, object]:
@@ -90,6 +107,8 @@ class CycleRecord(BaseModel):
             payload.pop("master_portfolio")
         if self.quant_research_bundle is None:
             payload.pop("quant_research_bundle")
+        if self.opening_execution is None:
+            payload.pop("opening_execution")
         # v1 receipts predate institutional dossiers; omission is required for
         # their frozen canonical byte representation, not merely a null value.
         if self.dossier.quant_research_bundle is None:
@@ -136,6 +155,7 @@ class SQLiteRunLedger:
         payload = record.canonical()
         digest = record.digest()
         with self._connect() as connection:
+            connection.execute("BEGIN IMMEDIATE")
             existing = connection.execute(
                 "SELECT record_hash, record_json FROM cycles WHERE run_id = ?",
                 (record.run_id,),
