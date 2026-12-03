@@ -1,0 +1,16 @@
+{
+  "ticket": "C35-current-trade-receivables-notes",
+  "reviewed_application_base": "e1b860fdfd087855cee59e25195fd6832b7b649b",
+  "release_factory_base": "dc5312d2535c70eed4925ef309cf5e1870130eb2",
+  "disposition": "approve",
+  "application_candidate_sha256": "7f99c5993b83d293f1323a29703b0d5f3ab010639672ab40d66199beac1e886b",
+  "factory_patch_sha256": "88c9340a93e0409f894e3a3a4dfd8c008ee14e8df2f35b667bafea4190cffac0",
+  "sealed_acceptance_sha256": "0df1edaf9e4aaf344130a902c076d705e5ae9fe172683ad9b0aabffa5c3bc538",
+  "sealed_cases": 9,
+  "real_pair": ["0000018230-24-000045", "0000018230-25-000040"],
+  "source_anchors": ["f-488", "f-482"],
+  "signed_delta_usd": 330000000,
+  "legacy_versions_preserved": ["v1", "v2"],
+  "new_projection": "v3",
+  "points_awarded": 0
+}

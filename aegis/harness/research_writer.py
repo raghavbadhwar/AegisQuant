@@ -9,7 +9,7 @@ from typing import Literal
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
 from aegis.harness.writer_model import WriterModelDecision, WriterModelRouter
-from aegis.pit_data.filing_change import Metric, Observation
+from aegis.pit_data.filing_change import TRADE_NOTE_CONCEPT, TRADE_NOTE_LABEL, Metric, Observation
 from aegis.pit_data.filing_review import FilingComparison, FilingSourceCell
 
 _LABELS: dict[Metric, str] = {
@@ -82,6 +82,16 @@ def _validated_observation(
     return value
 
 
+def _claim_label(
+    metric: Metric, source_ids: tuple[str, ...], cells: dict[str, FilingSourceCell]
+) -> str:
+    if metric == "net_trade_receivables" and all(
+        cells[source_id].concept == f"us-gaap:{TRADE_NOTE_CONCEPT}" for source_id in source_ids
+    ):
+        return TRADE_NOTE_LABEL
+    return _LABELS[metric]
+
+
 def explain_filing_comparison(
     comparison: FilingComparison,
     *,
@@ -106,7 +116,6 @@ def explain_filing_comparison(
         if change.as_of != comparison.as_of:
             raise ValueError("filing metric cutoff differs from comparison cutoff")
         metric = change.metric
-        name = _LABELS[metric]
         old = _validated_observation(metric, change.previous, comparison.previous_accession, cells)
         new = _validated_observation(metric, change.current, comparison.current_accession, cells)
         if (
@@ -120,6 +129,8 @@ def explain_filing_comparison(
             old_amount = _format_value(old.value, old.value_unit)
             new_amount = _format_value(new.value, new.value_unit)
             delta = _format_value(change.delta, change.delta_unit, signed=True)
+            source_ids = (*old.source_ids, *new.source_ids)
+            name = _claim_label(metric, source_ids, cells)
             claims[metric] = CitedDraftClaim(
                 metric=metric,
                 kind="comparison",
@@ -127,7 +138,7 @@ def explain_filing_comparison(
                     f"{name} was {old_amount} at {old.end} and {new_amount} "
                     f"at {new.end}, a change of {delta}."
                 ),
-                evidence_ids=(*old.source_ids, *new.source_ids),
+                evidence_ids=source_ids,
             )
             continue
         withheld.append(
@@ -143,6 +154,7 @@ def explain_filing_comparison(
             if observation is None:
                 continue
             amount = _format_value(observation.value, observation.value_unit)
+            name = _claim_label(metric, observation.source_ids, cells)
             observations.append(
                 CitedDraftClaim(
                     metric=metric,

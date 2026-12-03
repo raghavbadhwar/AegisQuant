@@ -89,6 +89,18 @@ replaying their original projection, and new receipts identify the updated
 projection. This supports five more points after the exact release verifies.
 [Comparison evidence](evidence/annual-filing-comparisons/)
 
+## C34 and C35 material-omission diagnostics
+
+Independent review found a current trade-receivables disclosure in the
+Caterpillar revenue note that the prior filing tool had withheld. C35
+restores the exact source cells and financing qualifier, with legacy
+receipt compatibility. A separate real Solésence same-period restatement
+still needs correction handling and the documented iXBRL numeric transform.
+The material-omissions row remains open. This work leaves the
+substantiated score at **40/100**.
+[Audit and correction](evidence/material-omission-audit/) ·
+[Same-period correction contract](../../tools/software-factory/qualification/same-period-restatements.md)
+
 ## Continue the campaign
 
 1. Start from the draft PR branch. Read `AGENTS.md`, the frozen rubric and

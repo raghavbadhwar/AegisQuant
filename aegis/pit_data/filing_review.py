@@ -7,6 +7,7 @@ import re
 from collections import Counter
 from datetime import date, datetime
 from decimal import Decimal
+from itertools import pairwise
 from pathlib import Path
 from typing import Literal, cast
 from urllib.parse import quote
@@ -23,6 +24,8 @@ from .filing_change import (
     _FISCAL_QUARTERS,
     _INPUTS,
     _SUPPORTED_FORMS,
+    TRADE_NOTE_CONCEPT,
+    TRADE_NOTE_LABEL,
     ContextFact,
     FiscalPeriod,
     Metric,
@@ -54,6 +57,38 @@ _FINANCE_EXCLUSION = re.compile(
     r"(?(parenthesis)\s*\))(?:\s*,\s*net)?\s*$",
     re.I,
 )
+_TRADE_NOTE_PREFIX = re.compile(
+    r"Trade receivables represent amounts due from dealers and end users "
+    r"for the sale of our products, "
+    r"and include amounts due from wholesale inventory financing"
+    r"(?: provided by [A-Za-z][A-Za-z &-]{0,59} for a dealer['\u2019]s purchase of inventory)?\. "
+    r"(?:We recognize trade receivables from dealers and end users in Receivables "
+    r"[\u2013\u2014-] trade and other and Long-term receivables [\u2013\u2014-] trade and other "
+    r"in the Consolidated Statement of Financial Position\. )?"
+    r"Trade receivables from dealers and end users were \$",
+    re.I,
+)
+_TRADE_NOTE_AMOUNT_SUFFIX = re.compile(
+    r"^ million(?P<additional>(?:(?:,| and|, and) \$[0-9][0-9,]*(?:\.[0-9]+)? million){0,7})"
+    r" as of (?P<dates>[A-Za-z0-9 ,]{5,180})\.",
+    re.I,
+)
+_TRADE_NOTE_DATE = re.compile(r"([A-Za-z]+) ([0-9]{1,2}), ([0-9]{4})")
+_MONTH_NAMES = (
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+)
+_NOTE_FACT_MARKER = "\0"
 _METRICS: tuple[Metric, ...] = ("gross_margin_pct", "inventory_balance", "net_trade_receivables")
 FilingSide = Literal["previous", "current"]
 
@@ -263,16 +298,20 @@ def _context(node: ET.Element, cik: str, report_end: date) -> tuple[date | None,
     return None
 
 
+def _hidden(node: ET.Element) -> bool:
+    return (
+        any(node.tag == f"{prefix}hidden" for prefix in _INLINE)
+        or "hidden" in node.attrib
+        or _HIDDEN.search(node.get("style", "")) is not None
+    )
+
+
 def _table_label(node: ET.Element, parents: dict[ET.Element, ET.Element]) -> str | None:
     row: ET.Element | None = None
     cell_seen = False
     ancestor: ET.Element | None = node
     while ancestor is not None:
-        if (
-            any(ancestor.tag == f"{prefix}hidden" for prefix in _INLINE)
-            or "hidden" in ancestor.attrib
-            or _HIDDEN.search(ancestor.get("style", ""))
-        ):
+        if _hidden(ancestor):
             return None
         if ancestor.tag in {f"{_HTML}td", f"{_HTML}th"}:
             cell_seen = True
@@ -290,6 +329,76 @@ def _table_label(node: ET.Element, parents: dict[ET.Element, ET.Element]) -> str
         ),
         "",
     )
+
+
+def _visible_note_text(paragraph: ET.Element, fact: ET.Element) -> str:
+    pending: list[ET.Element | str] = [paragraph]
+    parts: list[str] = []
+    while pending:
+        item = pending.pop()
+        if isinstance(item, str):
+            parts.append(item)
+        elif item is fact:
+            parts.append(_NOTE_FACT_MARKER)
+        elif not _hidden(item):
+            parts.append(item.text or "")
+            for child in reversed(item):
+                pending.extend((child.tail or "", child))
+    return " ".join("".join(parts).split())
+
+
+def _trade_note_label(
+    node: ET.Element,
+    parents: dict[ET.Element, ET.Element],
+    namespaces: dict[str, str],
+    report_end: date,
+) -> str | None:
+    paragraph = None
+    policy_block = False
+    ancestor: ET.Element | None = node
+    while ancestor is not None:
+        if _hidden(ancestor) or ancestor.tag == f"{_HTML}table":
+            return None
+        if paragraph is None and ancestor.tag in {f"{_HTML}p", f"{_HTML}div"}:
+            paragraph = ancestor
+        if ancestor.tag in {f"{prefix}nonNumeric" for prefix in _INLINE}:
+            namespace, concept = _qname(ancestor.get("name", ""), namespaces)
+            if (
+                paragraph is not None
+                and _GAAP.fullmatch(namespace)
+                and concept == "RevenueRecognitionPolicyTextBlock"
+            ):
+                policy_block = True
+        ancestor = parents.get(ancestor)
+    if paragraph is None or not policy_block or len(node) or node.get("scale") != "6":
+        return None
+    before, marker, after = _visible_note_text(paragraph, node).partition(_NOTE_FACT_MARKER)
+    if not marker or not _TRADE_NOTE_PREFIX.fullmatch(before):
+        return None
+    reported = _TRADE_NOTE_AMOUNT_SUFFIX.match(after)
+    if reported is None:
+        return None
+    dates_text = reported["dates"]
+    dates = tuple(_TRADE_NOTE_DATE.finditer(dates_text))
+    count = reported["additional"].count("$") + 1
+    if (
+        len(dates) != count
+        or dates[0].start() != 0
+        or dates_text[dates[-1].end() :].lower() != (", respectively" if count > 1 else "")
+        or any(
+            dates_text[left.end() : right.start()].lower() not in {", ", " and ", ", and "}
+            for left, right in pairwise(dates)
+        )
+    ):
+        return None
+    month, day, year = dates[0].groups()
+    if (month.casefold(), int(day), int(year)) != (
+        _MONTH_NAMES[report_end.month - 1].casefold(),
+        report_end.day,
+        report_end.year,
+    ):
+        return None
+    return TRADE_NOTE_LABEL
 
 
 def _value(node: ET.Element, namespaces: dict[str, str]) -> Decimal | None:
@@ -317,7 +426,7 @@ def _value(node: ET.Element, namespaces: dict[str, str]) -> Decimal | None:
 
 
 def _filing_cells(
-    lake: Path, artifact: PITArtifact, *, annual_comparisons: bool
+    lake: Path, artifact: PITArtifact, *, annual_comparisons: bool, trade_note_receivables: bool
 ) -> tuple[FiscalPeriod, tuple[tuple[ContextFact, FilingSourceCell], ...]]:
     filed_at = artifact.filed_at
     accepted_at = artifact.accepted_at
@@ -350,7 +459,9 @@ def _filing_cells(
         root, namespaces, contexts, form, annual_comparisons=annual_comparisons
     )
 
-    output: dict[tuple[str, date | None, date, Decimal], tuple[ContextFact, FilingSourceCell]] = {}
+    output: dict[
+        tuple[str, date | None, date, Decimal, bool], tuple[ContextFact, FilingSourceCell]
+    ] = {}
     candidates = sorted(
         (
             node
@@ -371,7 +482,14 @@ def _filing_cells(
         period = contexts.get(node.get("contextRef", ""))
         if not _GAAP.fullmatch(taxonomy) or concept not in _CONCEPTS or period is None:
             continue
-        label = _table_label(node, parent_of)
+        start, end = period
+        trade_note_scope = concept == TRADE_NOTE_CONCEPT
+        if trade_note_scope:
+            if not trade_note_receivables or start is not None:
+                continue
+            label = _trade_note_label(node, parent_of, namespaces, end)
+        else:
+            label = _table_label(node, parent_of)
         value = _value(node, namespaces)
         if label is None or value is None:
             continue
@@ -382,11 +500,10 @@ def _filing_cells(
             or _FINANCE_SCOPE.search(_FINANCE_EXCLUSION.sub(r"\g<caption>", label))
         ):
             continue
-        start, end = period
         # The same annual total may be tagged with multiple canonical revenue
         # aliases. A conflicting value still reaches the ambiguity check.
         role = _CONCEPTS[concept] if fiscal_period == "FY" else concept
-        key = (role, start, end, value)
+        key = (role, start, end, value, trade_note_scope)
         if key in output:
             continue
         coordinate = "#" + anchor
@@ -412,7 +529,13 @@ def _filing_cells(
             revision=0,
         )
         output[key] = (
-            ContextFact(fact, f"sec:{cik}", (), fiscal_year_start=annual_start),
+            ContextFact(
+                fact,
+                f"sec:{cik}",
+                (),
+                fiscal_year_start=annual_start,
+                verified_trade_note_scope=trade_note_scope,
+            ),
             FilingSourceCell(
                 fact_id=fact_id,
                 artifact_id=artifact.artifact_id,
@@ -462,6 +585,7 @@ def compare_archived_filings(
     *,
     as_of: datetime,
     annual_comparisons: bool = True,
+    trade_note_receivables: bool = True,
 ) -> FilingComparison:
     """Reopen two filings offline and compare eligible consolidated fiscal periods."""
     if as_of.utcoffset() is None:
@@ -498,8 +622,18 @@ def compare_archived_filings(
             raise _UnsupportedFiling("input_after_cutoff")
         if previous.security_id != current.security_id:
             raise _UnsupportedFiling("issuer_mismatch")
-        old_period, older = _filing_cells(lake, previous, annual_comparisons=annual_comparisons)
-        new_period, newer = _filing_cells(lake, current, annual_comparisons=annual_comparisons)
+        old_period, older = _filing_cells(
+            lake,
+            previous,
+            annual_comparisons=annual_comparisons,
+            trade_note_receivables=trade_note_receivables,
+        )
+        new_period, newer = _filing_cells(
+            lake,
+            current,
+            annual_comparisons=annual_comparisons,
+            trade_note_receivables=trade_note_receivables,
+        )
         if (old_period == "FY") != (new_period == "FY"):
             raise _UnsupportedFiling("mixed_fiscal_period_basis")
         compared = []

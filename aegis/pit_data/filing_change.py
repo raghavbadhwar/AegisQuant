@@ -15,6 +15,10 @@ FiscalPeriod = Literal["Q1", "Q2", "Q3", "Q4", "FY"]
 _FISCAL_QUARTERS = frozenset({"Q1", "Q2", "Q3", "Q4"})
 _ANNUAL_FORMS = frozenset({"10-K", "10-K/A"})
 _SUPPORTED_FORMS = _ANNUAL_FORMS | {"10-Q", "10-Q/A"}
+TRADE_NOTE_CONCEPT = "ContractWithCustomerReceivableAfterAllowanceForCreditLossCurrent"
+TRADE_NOTE_LABEL = (
+    "Current dealer and end-user trade receivable balance (including wholesale inventory financing)"
+)
 _CONCEPTS: dict[str, str] = {
     "GrossProfit": "gross_profit",
     "Revenues": "net_sales",
@@ -22,6 +26,7 @@ _CONCEPTS: dict[str, str] = {
     "RevenueFromContractWithCustomerExcludingAssessedTax": "net_sales",
     "InventoryNet": "inventory",
     "AccountsReceivableNetCurrent": "receivables",
+    TRADE_NOTE_CONCEPT: "receivables",
 }
 _INPUTS = {
     "gross_margin_pct": ("gross_profit", "net_sales"),
@@ -38,6 +43,7 @@ class ContextFact:
     issuer_id: str
     dimensions: tuple[tuple[str, str], ...] | None
     fiscal_year_start: date | None = None
+    verified_trade_note_scope: bool = False
 
 
 @dataclass(frozen=True)
@@ -98,9 +104,12 @@ def _observation(metric: Metric, packet: Sequence[ContextFact], cutoff: datetime
         if f.unit != "USD":
             raise _Unsupported("unsupported_denomination")
         # Accept only the parser's canonical US-GAAP concepts or their bare aliases.
-        role = _CONCEPTS.get(f.concept.removeprefix("us-gaap:"))
+        concept = f.concept.removeprefix("us-gaap:")
+        role = _CONCEPTS.get(concept)
         if role is None or role not in expected:
             raise _Unsupported("unexpected_concept")
+        if (concept == TRADE_NOTE_CONCEPT) != cell.verified_trade_note_scope:
+            raise _Unsupported("unverified_trade_receivables_scope")
         if role in chosen:
             raise _Unsupported("ambiguous_input")
         chosen[role] = cell
@@ -179,6 +188,11 @@ def compare_filing_metric(
             new = _observation(metric, current, as_of)
             if old.issuer_id != new.issuer_id:
                 raise _Unsupported("issuer_mismatch")
+            if (
+                metric == "net_trade_receivables"
+                and previous[0].verified_trade_note_scope != current[0].verified_trade_note_scope
+            ):
+                raise _Unsupported("incomparable_trade_receivables_scope")
             if (old.fiscal_quarter == "FY") != (new.fiscal_quarter == "FY"):
                 raise _Unsupported("mixed_fiscal_period_basis")
             if old.fiscal_quarter == "FY":

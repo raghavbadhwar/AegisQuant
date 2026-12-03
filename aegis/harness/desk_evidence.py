@@ -10,6 +10,7 @@ from typing import Literal
 from aegis.harness.desk_contracts import DeskEvidence, DeskPacket
 from aegis.harness.research_writer import CitedDraftClaim, explain_filing_comparison
 from aegis.pit_data.archive import PITArchiveError, read_artifact_ledger
+from aegis.pit_data.filing_change import TRADE_NOTE_CONCEPT, TRADE_NOTE_LABEL
 from aegis.pit_data.filing_review import FilingSourceCell, compare_archived_filings
 
 _CELL_LABELS = {
@@ -19,6 +20,7 @@ _CELL_LABELS = {
     "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax": "net sales",
     "us-gaap:InventoryNet": "net inventory",
     "us-gaap:AccountsReceivableNetCurrent": "net trade receivables",
+    f"us-gaap:{TRADE_NOTE_CONCEPT}": TRADE_NOTE_LABEL.lower(),
 }
 
 
@@ -66,6 +68,7 @@ def filing_desk_packet(
     question: str,
     dataset_kind: Literal["synthetic", "archived"],
     annual_comparisons: bool = True,
+    trade_note_receivables: bool = True,
 ) -> DeskPacket:
     """Use point-in-time source cells and their verified filing comparisons.
 
@@ -76,7 +79,12 @@ def filing_desk_packet(
         raise ValueError("filing desk dataset kind must identify an archive or synthetic fixture")
 
     comparison = compare_archived_filings(
-        root, previous, current, as_of=as_of, annual_comparisons=annual_comparisons
+        root,
+        previous,
+        current,
+        as_of=as_of,
+        annual_comparisons=annual_comparisons,
+        trade_note_receivables=trade_note_receivables,
     )
     baseline = explain_filing_comparison(comparison)
     cited = dict.fromkeys(
