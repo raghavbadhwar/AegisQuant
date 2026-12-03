@@ -49,8 +49,9 @@ wire-request hashes, model, reported costs and usage. The bound trace retains
 the original answer, both native calls and native events. It adds the exact
 adapter digest and per-call wire telemetry. The C39 scorer replayed this one
 case as an operating failure and retained both calls and all 2,568 tokens.
-The second case remains outside the completion scorer because the native
-and all-attempt wire usage totals differ.
+At C39 the second case was outside the completion scorer because the native
+and all-attempt wire usage totals differ. C40 reconciles both sets of counts
+and scores the two cases together. [C40 evidence](../native-retry-accounting/)
 
 From the repository root, rebuild and score the verified inventory manifest.
 

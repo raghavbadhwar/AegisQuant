@@ -154,6 +154,17 @@ and are retained in the wire receipts. These probes add no rubric points.
 [Free-route receipts](evidence/matched-free-selection-v2/) ·
 [Native comparator diagnostics](evidence/native-free-synthetic/)
 
+## C40 native retry accounting
+
+C40 reconciles the native terminal usage with the responses accepted by
+the adapter. The matching comparison also reports tokens and time for the
+two replies that reached the output cap and were rejected before retry.
+Both synthetic answers remain operating failures under the shared citation
+contract. The paired report now includes all six wire attempts from the
+same two packets, while C38 and C39 reports reproduce byte for byte.
+The frozen score remains 45/100.
+[Paired reports and independent capture approval](evidence/native-retry-accounting/)
+
 ## Continue the campaign
 
 1. Start from the draft PR branch. Read `AGENTS.md`, the frozen rubric and
@@ -187,10 +198,10 @@ bytes. Push reviewed work to draft PR #2.
 
 | Dependency | Current status | Evidence needed |
 |---|---|---|
-| Free inference | Both OpenCode and all three configured OpenRouter bindings were present. The named OpenRouter pair returned a verifiable inventory answer, followed by a reviewer HTTP failure on the corroboration case. DeepSeek timed out on both. | Repeat the same synthetic health check if the route changes. Before a real run, resolve the independent disclosure and holdout gates. Freeze native answer mapping and preserve per-attempt wire and accepted usage separately. |
+| Free inference | Both OpenCode and all three configured OpenRouter bindings were present. The named OpenRouter pair returned a verifiable inventory answer, followed by a reviewer HTTP failure on the corroboration case. DeepSeek timed out on both. | Repeat the same synthetic health check if the route changes. Before a real run, resolve the independent disclosure and holdout gates. Freeze native answer mapping before real evaluation. Preserve both all-attempt wire usage and native-accepted usage using C40. |
 | Original SEC filings | C29–C36 verified original bytes and receipts, cutoffs, correction scope, and audited comparisons on development issuers. | The study custodian needs the EDGAR operator contact and signed retention, publication and named-provider disclosure permissions. Screen complete reporting windows and archive overlap checks before any primary labels or model calls. |
-| Market, corporate actions and execution | Frozen fixtures cover paper mechanics. IEX historical access was denied in the earlier Cloud task. | Provide an approved price, delisting, halt, corporate actions and historical membership source plus eligible fills or quotes for out-of-sample cost and stress qualification. |
-| Independent labels and analyst pilot | The protocol and acquisition checklist are drafted. Independent real labels and team consent are outstanding. | Name the custodian, two finance labelers and adjudicator. Provide an authorized route to recruit five teams. Freeze the primary cohort and two fresh improvement holdouts. |
+| Market, corporate actions and execution | The requested markets are the U.S. and India. Frozen fixtures cover paper mechanics. IEX historical access was denied in the earlier Cloud task. | Provide an approved price, delisting, halt, corporate actions and historical membership source plus eligible fills or quotes for out-of-sample cost and stress qualification. |
+| Independent labels and analyst pilot | The protocol and acquisition checklist are drafted. No study staff or analyst teams are designated. | Name the custodian, two finance labelers and adjudicator. Provide an authorized route to recruit five teams. Freeze the primary cohort and two fresh improvement holdouts. |
 | Hosted pilot | Local verification and workspace restore are available. This Cloud instance exposes SSH only. | Supply the authorized host, identity provider, operator and two test tenants for TLS, tenant-isolation, restore and ownership checks. |
 
 Use OpenCode DeepSeek V4.1 Flash Free for the analyst and Jev 1.13 Free

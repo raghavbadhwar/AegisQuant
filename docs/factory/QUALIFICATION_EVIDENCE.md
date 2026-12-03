@@ -424,3 +424,15 @@ release checks. The synthetic diagnostics and tooling add no points.
 [Matched free routes](evidence/matched-free-selection-v2/) ·
 [Native diagnostic captures](evidence/native-free-synthetic/) ·
 [C39 factory evidence](evidence/native-completion-scoring/)
+
+
+### Wire retries in the native comparator
+
+C40 reconciles accepted native responses separately from all wire attempts.
+The independently approved corroboration capture retains four responses,
+including two length-limited attempts with 2,406 input and 768 output
+tokens in total. Both original native answers remain operating failures.
+The two-case paired report records all six attempts on the unchanged
+packets. The preexisting C38 and C39 reports replayed byte for byte.
+This synthetic comparison adds no qualification points.
+[Paired comparison and capture records](evidence/native-retry-accounting/)

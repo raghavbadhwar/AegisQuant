@@ -91,6 +91,7 @@ class _Call(FrozenContractModel):
     prompt_tokens: _Tokens
     completion_tokens: _Tokens
     latency_ms: _Latency
+    finish_reason: Literal["stop", "tool_calls", "length"] | None = None
 
 
 class _NativeProjection(FrozenContractModel):
@@ -183,11 +184,17 @@ def _validate_trace(raw: bytes, digest: str, approval: NativeCompletionApproval)
         raise ValueError(
             "Native completion does not match the approved adapter and model identity."
         )
+    # The approved relay records length responses but withholds them from the engine.
+    accepted_calls = tuple(call for call in run.calls if call.finish_reason != "length")
+    if not accepted_calls:
+        raise ValueError("Native completion requires at least one engine-accepted response.")
     if (
-        sum(call.prompt_tokens for call in run.calls) != run.outcome.usage.inputTokens
-        or sum(call.completion_tokens for call in run.calls) != run.outcome.usage.outputTokens
+        sum(call.prompt_tokens for call in accepted_calls) != run.outcome.usage.inputTokens
+        or sum(call.completion_tokens for call in accepted_calls) != run.outcome.usage.outputTokens
     ):
-        raise ValueError("Native completion usage totals do not reconcile with recorded calls.")
+        raise ValueError(
+            "Native completion usage totals do not reconcile with engine-accepted calls."
+        )
     return run
 
 
@@ -241,8 +248,8 @@ class NativeCompletionEvidence(FrozenContractModel):
         return NativeCompletionResult(
             answer=answer,
             model_attempts=len(run.calls),
-            prompt_tokens=run.outcome.usage.inputTokens,
-            completion_tokens=run.outcome.usage.outputTokens,
+            prompt_tokens=sum(call.prompt_tokens for call in run.calls),
+            completion_tokens=sum(call.completion_tokens for call in run.calls),
             latency_ms=_total_latency(call.latency_ms for call in run.calls),
         )
 

@@ -1,0 +1,81 @@
+{
+  "ticket": "C40-native-retry-accounting",
+  "base": "7f081485cb62c9948765ba6e3414a55c7d14d020",
+  "contract": "native-retry-accounting.md",
+  "sources": "sources.json",
+  "public_question": "How can an offline comparison retain rejected model replies without treating them as native accepted responses?",
+  "reads": [
+    {
+      "path": "aegis/harness/desk_qualification.py",
+      "start": 183,
+      "end": 268
+    },
+    {
+      "path": "docs/factory/evidence/native-free-synthetic/README.md",
+      "start": 1,
+      "end": 80
+    }
+  ],
+  "tasks": [
+    {
+      "id": "evidence",
+      "role": "research",
+      "depends_on": [],
+      "max_attempts": 2,
+      "reuse_source_ids": [
+        "harness2-replay-eval"
+      ],
+      "reuse_reason": "Reuse the pinned replay and external comparator evidence described in the repository. The approved trace format and scorer mapping are specified in the ticket."
+    },
+    {
+      "id": "implementation",
+      "role": "build",
+      "depends_on": [],
+      "max_attempts": 2,
+      "owns": [
+        "aegis/harness/desk_native_completions.py"
+      ],
+      "goal": "Implement the acceptance contract."
+    },
+    {
+      "id": "acceptance",
+      "role": "test",
+      "depends_on": [],
+      "max_attempts": 2,
+      "owns": [
+        "tests/acceptance/test_native_retry_accounting.py"
+      ],
+      "goal": "Independently exercise the acceptance contract."
+    },
+    {
+      "id": "integration",
+      "role": "integrate",
+      "depends_on": [
+        "evidence",
+        "implementation",
+        "acceptance"
+      ],
+      "max_attempts": 2
+    },
+    {
+      "id": "examination",
+      "role": "review",
+      "depends_on": [
+        "integration",
+        "evidence"
+      ],
+      "max_attempts": 2
+    },
+    {
+      "id": "handoff",
+      "role": "release",
+      "depends_on": [
+        "examination",
+        "integration",
+        "acceptance",
+        "evidence"
+      ],
+      "max_attempts": 2
+    }
+  ]
+}
