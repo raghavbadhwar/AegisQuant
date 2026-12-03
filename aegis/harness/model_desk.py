@@ -5,11 +5,21 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+from collections import ChainMap
 from datetime import UTC, datetime
 from time import perf_counter
 from typing import Annotated, Literal, Protocol
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, ValidationError, model_validator
+from pydantic import (
+    AwareDatetime,
+    BaseModel,
+    ConfigDict,
+    Field,
+    SerializerFunctionWrapHandler,
+    ValidationError,
+    model_serializer,
+    model_validator,
+)
 
 from aegis.contracts import canonical_sha256
 from aegis.harness.desk_contracts import (
@@ -21,12 +31,43 @@ from aegis.harness.desk_contracts import (
 )
 from aegis.harness.desk_policy import DeskPolicy, apply_desk_policy
 from aegis.harness.desk_provider import DeskModelProvider, DeskModelProviderError, DeskModelResponse
+from aegis.harness.desk_selection import (
+    ANALYST_BUDGET,
+    ANALYST_PROMPT,
+    REVIEWER_BUDGET,
+    REVIEWER_PROMPT,
+    SelectionCatalog,
+    SelectionCatalogError,
+    SelectionProof,
+    build_selection_catalog,
+    parse_selection,
+    parse_selection_review,
+)
 
 Role = Literal["analyst", "reviewer"]
 Failure = Literal[
-    "provider_configuration", "policy_configuration", "provider_error", "invalid_model_output"
+    "provider_configuration",
+    "policy_configuration",
+    "response_configuration",
+    "selection_evidence",
+    "provider_error",
+    "invalid_model_output",
+]
+ConfigurationFailure = Literal[
+    "provider_configuration", "policy_configuration", "response_configuration"
 ]
 RunStatus = Literal["reviewed", "abstained", "failed"]
+ResponseMode = Literal["full-quote", "selection-v1"]
+
+_CONFIGURATION_FAILURES: dict[ConfigurationFailure, str] = {
+    "provider_configuration": "The selected research model is not configured.",
+    "policy_configuration": "The selected desk policy release is invalid for this evidence.",
+    "response_configuration": "The selected research response mode is invalid.",
+}
+_RESPONSE_MODES: dict[str, ResponseMode] = {
+    "full-quote": "full-quote",
+    "selection-v1": "selection-v1",
+}
 
 _PROTOCOL: Literal["aegis-desk-v1"] = "aegis-desk-v1"
 _ANALYST = (
@@ -102,7 +143,16 @@ class DeskReceipt(BaseModel):
     attempts: Annotated[tuple[DeskAttempt, ...], Field(max_length=2)]
     error: Failure | None = None
     policy_application: DeskPolicyApplication | None = None
+    selection: SelectionProof | None = None
     receipt_hash: Digest
+
+    @model_serializer(mode="wrap")
+    def _serialize(self, handler: SerializerFunctionWrapHandler):  # type: ignore[no-untyped-def]
+        # Leave the return type to Pydantic so the declared receipt schema remains available.
+        fields = handler(self)
+        if self.selection is None:
+            fields.pop("selection", None)
+        return fields
 
     @model_validator(mode="after")
     def check_state(self) -> DeskReceipt:
@@ -133,13 +183,46 @@ class DeskReceipt(BaseModel):
         expected = (self.error,) if self.error in {"provider_error", "invalid_model_output"} else ()
         if failed != expected or (failed and self.attempts[-1].status != "failed"):
             raise ValueError("Failure evidence does not match the terminal status.")
-        if self.error in {"provider_configuration", "policy_configuration"} and self.attempts:
+        if self.error in {*_CONFIGURATION_FAILURES, "selection_evidence"} and self.attempts:
             raise ValueError("A configuration failure cannot have a model attempt.")
         if self.attempts and not self.eligible_source_ids:
             raise ValueError("A model attempt requires eligible sources.")
+        if self.error == "selection_evidence" and self.selection is None:
+            raise ValueError("A selection catalog failure requires its protocol metadata.")
+        if self.selection is not None:
+            aliases = self.selection.selected_aliases
+            if self.selection.catalog_hash is None and self.error not in {
+                *_CONFIGURATION_FAILURES,
+                "selection_evidence",
+            }:
+                raise ValueError("A selection receipt requires a catalog digest.")
+            if aliases is None and any(stage.status == "completed" for stage in self.attempts):
+                raise ValueError("A completed selection requires recorded aliases.")
+            if aliases is not None and roles != (
+                ("analyst", "reviewer") if aliases else ("analyst",)
+            ):
+                raise ValueError("Selected aliases disagree with the model attempts.")
+            if aliases is not None and self.attempts[0].status != "completed":
+                raise ValueError("Selection aliases require a completed analyst attempt.")
+            if aliases == () and self.status != "abstained":
+                raise ValueError("An empty selection is an abstention.")
+            if not roles and self.status == "abstained" and self.eligible_source_ids:
+                raise ValueError(
+                    "A no-attempt selection abstention requires empty eligible evidence."
+                )
+            if not roles and self.status == "failed" and self.selection.catalog_hash is not None:
+                raise ValueError(
+                    "A pre-invocation selection failure cannot record a built catalog."
+                )
+            if roles == ("analyst", "reviewer") and (
+                (self.attempts[-1].status == "completed") != (self.review is not None)
+            ):
+                raise ValueError("A completed selection reviewer requires a recorded decision.")
         excluded = {"receipt_hash"}
         if self.policy_application is None:
             excluded.add("policy_application")
+        if self.selection is None:
+            excluded.add("selection")
         if self.receipt_hash != canonical_sha256(self.model_dump(exclude=excluded)):
             raise ValueError("Desk receipt hash does not match its content.")
         return self
@@ -154,6 +237,7 @@ def _record(
     review: DeskReview | None = None,
     error: Failure | None = None,
     policy_application: DeskPolicyApplication | None = None,
+    selection: SelectionProof | None = None,
 ) -> DeskReceipt:
     fields = {
         "schema_version": _PROTOCOL,
@@ -173,24 +257,22 @@ def _record(
     }
     if policy_application is not None:
         fields["policy_application"] = policy_application
+    if selection is not None:
+        fields["selection"] = selection
     return DeskReceipt.model_validate(fields | {"receipt_hash": canonical_sha256(fields)})
 
 
 def failed_desk_receipt(
-    packet: DeskPacket, error: Literal["provider_configuration", "policy_configuration"]
+    packet: DeskPacket, error: ConfigurationFailure, *, selection: SelectionProof | None = None
 ) -> DeskReceipt:
     """Record a safe configuration failure before a model was called."""
-    reason = (
-        "The selected research model is not configured."
-        if error == "provider_configuration"
-        else "The selected desk policy release is invalid for this evidence."
-    )
     return _record(
         packet,
         "failed",
-        DeskAnswer(status="abstained", reason=reason),
+        DeskAnswer(status="abstained", reason=_CONFIGURATION_FAILURES[error]),
         [],
         error=error,
+        selection=selection,
     )
 
 
@@ -208,6 +290,8 @@ def verify_desk_receipt(receipt: DeskReceipt, packet: DeskPacket | None = None) 
     ):
         raise ValueError("The supplied evidence packet does not match this receipt.")
     verify_desk_answer(packet, receipt.answer)
+    if receipt.selection is not None:
+        _verify_selection_receipt(packet, receipt, receipt.selection)
     if receipt.policy_application is not None:
         application = receipt.policy_application
         verify_desk_answer(packet, application.reviewed_proposal)
@@ -218,16 +302,66 @@ def verify_desk_receipt(receipt: DeskReceipt, packet: DeskPacket | None = None) 
             raise ValueError("The recorded desk policy does not reproduce this answer.")
 
 
+def _invocation_input(
+    role: Role, payload: dict[str, object], mode: ResponseMode
+) -> tuple[str, str, int, Digest]:
+    if mode == "selection-v1":
+        system, max_tokens = (
+            (ANALYST_PROMPT, ANALYST_BUDGET)
+            if role == "analyst"
+            else (REVIEWER_PROMPT, REVIEWER_BUDGET)
+        )
+    else:
+        system = _ANALYST if role == "analyst" else _REVIEWER
+        max_tokens = _TOKEN_BUDGET[role]
+    user = json.dumps(payload, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
+    input_hash = canonical_sha256({"system": system, "user": user, "max_tokens": max_tokens})
+    return system, user, max_tokens, input_hash
+
+
+def _verify_selection_receipt(
+    packet: DeskPacket, receipt: DeskReceipt, selection: SelectionProof
+) -> None:
+    if selection.catalog_hash is None:
+        if receipt.error == "selection_evidence":
+            try:
+                build_selection_catalog(packet)
+            except SelectionCatalogError:
+                return
+            raise ValueError("The recorded selection catalog failure did not recur.")
+        return
+    catalog = build_selection_catalog(packet)
+    if catalog.digest() != selection.catalog_hash:
+        raise ValueError("The selection catalog does not match the evidence packet.")
+    payload = catalog.payload(packet)
+    aliases = selection.selected_aliases
+    for attempt in receipt.attempts:
+        request = payload if attempt.role == "analyst" else payload | {"selected": aliases}
+        *_, expected = _invocation_input(attempt.role, request, "selection-v1")
+        if attempt.input_hash != expected:
+            raise ValueError("The selection attempt does not match its reconstructed request.")
+    if aliases is not None:
+        proposal = catalog.expand(aliases)
+        verify_desk_answer(packet, proposal)
+        published = (
+            receipt.policy_application.reviewed_proposal
+            if receipt.policy_application is not None
+            else receipt.answer
+        )
+        if (receipt.status == "reviewed" or receipt.policy_application is not None) and (
+            proposal != published
+        ):
+            raise ValueError("The selected aliases do not reproduce the reviewed proposal.")
+
+
 def _invoke(
     role: Role,
     provider: DeskProvider,
     payload: dict[str, object],
     attempts: list[DeskAttempt],
+    mode: ResponseMode,
 ) -> DeskModelResponse | None:
-    system = _ANALYST if role == "analyst" else _REVIEWER
-    user = json.dumps(payload, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
-    max_tokens = _TOKEN_BUDGET[role]
-    input_hash = canonical_sha256({"system": system, "user": user, "max_tokens": max_tokens})
+    system, user, max_tokens, input_hash = _invocation_input(role, payload, mode)
     start = perf_counter()
     try:
         response = provider.complete(system=system, user=user, max_tokens=max_tokens)
@@ -262,10 +396,19 @@ def _invoke(
 
 
 def _model_failure(
-    packet: DeskPacket, attempts: list[DeskAttempt], error: Failure, reason: str
+    packet: DeskPacket,
+    attempts: list[DeskAttempt],
+    error: Failure,
+    reason: str,
+    selection: SelectionProof | None,
 ) -> DeskReceipt:
     return _record(
-        packet, "failed", DeskAnswer(status="abstained", reason=reason), attempts, error=error
+        packet,
+        "failed",
+        DeskAnswer(status="abstained", reason=reason),
+        attempts,
+        error=error,
+        selection=selection,
     )
 
 
@@ -275,44 +418,54 @@ def _mark_invalid(attempts: list[DeskAttempt]) -> None:
     )
 
 
-def _no_evidence(packet: DeskPacket) -> DeskReceipt:
+def _no_evidence(packet: DeskPacket, mode: ResponseMode) -> DeskReceipt:
+    selection = (
+        SelectionProof(catalog_hash=SelectionCatalog(()).digest())
+        if mode == "selection-v1"
+        else None
+    )
     return _record(
         packet,
         "abstained",
         DeskAnswer(status="abstained", reason="No evidence is eligible at the research cutoff."),
         [],
+        selection=selection,
     )
 
 
 def run_configured_desk(packet: DeskPacket) -> DeskReceipt:
     """Resolve explicitly configured roles before starting the first model attempt."""
+    mode = _RESPONSE_MODES.get(os.environ.get("AEGIS_DESK_RESPONSE_MODE", "full-quote"))
+    if mode is None:
+        return failed_desk_receipt(packet, "response_configuration")
     if not packet.eligible():
-        return _no_evidence(packet)
+        return _no_evidence(packet, mode)
+    selection = SelectionProof() if mode == "selection-v1" else None
     try:
         analyst = DeskModelProvider.from_env()
         reviewer_model = os.environ.get("AEGIS_DESK_REVIEWER_MODEL")
         reviewer = None
         if reviewer_model is not None:
-            settings = {
-                key: os.environ[key]
-                for key in ("AEGIS_DESK_PROVIDER", "AEGIS_DESK_BASE_URL", "NVIDIA_API_KEY")
-                if key in os.environ
-            }
-            settings["AEGIS_DESK_MODEL"] = reviewer_model
-            reviewer_revision = os.environ.get("AEGIS_DESK_REVIEWER_EXPECTED_MODEL")
-            if reviewer_revision is not None:
-                settings["AEGIS_DESK_EXPECTED_MODEL"] = reviewer_revision
+            settings = ChainMap(
+                {
+                    "AEGIS_DESK_MODEL": reviewer_model,
+                    "AEGIS_DESK_EXPECTED_MODEL": os.environ.get(
+                        "AEGIS_DESK_REVIEWER_EXPECTED_MODEL", reviewer_model
+                    ),
+                },
+                os.environ,
+            )
             reviewer = DeskModelProvider.from_env(settings)
     except DeskModelProviderError:
-        return failed_desk_receipt(packet, "provider_configuration")
+        return failed_desk_receipt(packet, "provider_configuration", selection=selection)
     # Learning accepts desk receipts, so load the release after the receipt module is loaded.
     from aegis.harness.desk_learning import configured_desk_policy
 
     try:
         policy = configured_desk_policy(packet.dataset_kind)
     except (ValueError, OSError):
-        return failed_desk_receipt(packet, "policy_configuration")
-    return run_desk(packet, analyst, reviewer=reviewer, policy_release=policy)
+        return failed_desk_receipt(packet, "policy_configuration", selection=selection)
+    return run_desk(packet, analyst, reviewer=reviewer, policy_release=policy, response_mode=mode)
 
 
 def run_desk(
@@ -321,29 +474,60 @@ def run_desk(
     *,
     reviewer: DeskProvider | None = None,
     policy_release: tuple[DeskPolicy, Digest] | None = None,
+    response_mode: ResponseMode = "full-quote",
 ) -> DeskReceipt:
     """Send eligible excerpts to an explicit provider, without model switching or tool calls."""
+    if response_mode not in _RESPONSE_MODES:
+        return failed_desk_receipt(packet, "response_configuration")
     attempts: list[DeskAttempt] = []
     eligible = packet.eligible()
     if not eligible:
-        return _no_evidence(packet)
-    payload: dict[str, object] = {
-        "question": packet.question,
-        "as_of": packet.as_of.isoformat(),
-        "evidence": [
-            {
-                "source_id": item.source_id,
-                "available_at": item.available_at.isoformat(),
-                "text": item.text,
-            }
-            for item in eligible
-        ],
-    }
-    proposal = _invoke("analyst", provider, payload, attempts)
+        return _no_evidence(packet, response_mode)
+    catalog = None
+    selection = None
+    payload: dict[str, object]
+    if response_mode == "selection-v1":
+        try:
+            catalog = build_selection_catalog(packet)
+        except SelectionCatalogError:
+            return _model_failure(
+                packet,
+                attempts,
+                "selection_evidence",
+                "Eligible evidence could not be represented in the selection catalog.",
+                SelectionProof(),
+            )
+        selection = SelectionProof(catalog_hash=catalog.digest())
+        payload = catalog.payload(packet)
+    else:
+        payload = {
+            "question": packet.question,
+            "as_of": packet.as_of.isoformat(),
+            "evidence": [
+                {
+                    "source_id": item.source_id,
+                    "available_at": item.available_at.isoformat(),
+                    "text": item.text,
+                }
+                for item in eligible
+            ],
+        }
+    proposal = _invoke("analyst", provider, payload, attempts, response_mode)
     if proposal is None:
-        return _model_failure(packet, attempts, "provider_error", "The analyst model failed.")
+        return _model_failure(
+            packet, attempts, "provider_error", "The analyst model failed.", selection
+        )
     try:
-        answer = DeskAnswer.model_validate_json(proposal.content)
+        if selection is None or catalog is None:
+            answer = DeskAnswer.model_validate_json(proposal.content)
+            review_payload = payload | {"candidate": answer.model_dump(mode="json")}
+        else:
+            aliases = parse_selection(proposal.content)
+            answer = catalog.expand(aliases)
+            selection = SelectionProof(
+                catalog_hash=selection.catalog_hash, selected_aliases=aliases
+            )
+            review_payload = payload | {"selected": aliases}
         verify_desk_answer(packet, answer)
     except (ValidationError, ValueError):
         _mark_invalid(attempts)
@@ -352,19 +536,29 @@ def run_desk(
             attempts,
             "invalid_model_output",
             "The analyst returned invalid findings or unverified quotes.",
+            SelectionProof(catalog_hash=selection.catalog_hash) if selection is not None else None,
         )
     if answer.status == "abstained":
-        return _record(packet, "abstained", answer, attempts)
-    review_payload = payload | {"candidate": answer.model_dump(mode="json")}
-    second = _invoke("reviewer", reviewer or provider, review_payload, attempts)
+        return _record(packet, "abstained", answer, attempts, selection=selection)
+    second = _invoke("reviewer", reviewer or provider, review_payload, attempts, response_mode)
     if second is None:
-        return _model_failure(packet, attempts, "provider_error", "The reviewer model failed.")
+        return _model_failure(
+            packet, attempts, "provider_error", "The reviewer model failed.", selection
+        )
     try:
-        decision = DeskReview.model_validate_json(second.content)
-    except ValidationError:
+        decision = (
+            DeskReview.model_validate_json(second.content)
+            if catalog is None
+            else parse_selection_review(second.content)
+        )
+    except (ValidationError, ValueError):
         _mark_invalid(attempts)
         return _model_failure(
-            packet, attempts, "invalid_model_output", "The reviewer returned an invalid decision."
+            packet,
+            attempts,
+            "invalid_model_output",
+            "The reviewer returned an invalid decision.",
+            selection,
         )
     if not decision.accepted:
         return _record(
@@ -373,13 +567,22 @@ def run_desk(
             DeskAnswer(status="abstained", reason=decision.reason),
             attempts,
             review=decision,
+            selection=selection,
         )
     if policy_release is None:
-        return _record(packet, "reviewed", answer, attempts, review=decision)
+        return _record(packet, "reviewed", answer, attempts, review=decision, selection=selection)
     policy, release_hash = policy_release
     application = DeskPolicyApplication(
         release_hash=release_hash, policy=policy, reviewed_proposal=answer
     )
     final = apply_desk_policy(packet, answer, policy)
     status: RunStatus = "reviewed" if final.status == "answered" else "abstained"
-    return _record(packet, status, final, attempts, review=decision, policy_application=application)
+    return _record(
+        packet,
+        status,
+        final,
+        attempts,
+        review=decision,
+        policy_application=application,
+        selection=selection,
+    )
