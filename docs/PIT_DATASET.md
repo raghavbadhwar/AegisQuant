@@ -65,11 +65,12 @@ Office's official public data repository. The capture retains the original bytes
 retrieval receipts, source report dates and file-availability cutoff. The source
 release is dated May 27, 2026. The exact CSV files become eligible at the next
 Eastern midnight, May 28 at 04:00 UTC. The original report dates identify each
-forecast vintage. [CBO data catalog](https://www.cbo.gov/data/budget-economic-data) · [Pinned CSV files](https://github.com/US-CBO/cbo-data/tree/4b38d1b60ed63dc937d62613dd442278690a2ca1/data/economic/economic_projections)
+forecast vintage. Use a dedicated macro archive. The terminal workspace backup
+covers its configured filing archive. [CBO data catalog](https://www.cbo.gov/data/budget-economic-data) · [Pinned CSV files](https://github.com/US-CBO/cbo-data/tree/4b38d1b60ed63dc937d62613dd442278690a2ca1/data/economic/economic_projections)
 
 ```bash
-.venv/bin/python -m apps.cbo_vintages capture --lake data/pit
-.venv/bin/python -m apps.cbo_vintages query --lake data/pit \
+.venv/bin/python -m apps.cbo_vintages capture --lake data/cbo
+.venv/bin/python -m apps.cbo_vintages query --lake data/cbo \
   --as-of 2026-05-28T04:00:00Z --quarter 2026q4
 ```
 
