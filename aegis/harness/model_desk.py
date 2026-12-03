@@ -30,7 +30,7 @@ from aegis.harness.desk_contracts import (
     verify_desk_answer,
 )
 from aegis.harness.desk_policy import DeskPolicy, apply_desk_policy
-from aegis.harness.desk_provider import DeskModelProvider, DeskModelProviderError, DeskModelResponse
+from aegis.harness.desk_provider import DeskModelProvider, DeskModelProviderError
 from aegis.harness.desk_selection import (
     ANALYST_BUDGET,
     ANALYST_PROMPT,
@@ -89,8 +89,54 @@ _REVIEWER = (
 _TOKEN_BUDGET: dict[Role, int] = {"analyst": 700, "reviewer": 256}
 
 
+class DeskCompletion(Protocol):
+    @property
+    def content(self) -> str: ...
+
+    @property
+    def provider(self) -> str: ...
+
+    @property
+    def requested_model(self) -> str: ...
+
+    @property
+    def actual_model(self) -> str: ...
+
+    @property
+    def prompt_tokens(self) -> int | None: ...
+
+    @property
+    def completion_tokens(self) -> int | None: ...
+
+    @property
+    def total_tokens(self) -> int | None: ...
+
+
 class DeskProvider(Protocol):
-    def complete(self, *, system: str, user: str, max_tokens: int = 384) -> DeskModelResponse: ...
+    def complete(self, *, system: str, user: str, max_tokens: int = 384) -> DeskCompletion: ...
+
+
+class DeskTransportAudit(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    provenance: Literal["native_cli_catalog", "system_one_response"]
+    reported_cost_usd: Annotated[float, Field(ge=0, le=0, allow_inf_nan=False)]
+    reported_tokens: dict[str, Annotated[int, Field(ge=0)]]
+    billing_source: Literal["free"] | None = None
+
+
+class DeskTransportCompletion(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    content: str
+    provider: Literal["opencode-cli", "opencode-systemone"]
+    requested_model: str
+    actual_model: str
+    prompt_tokens: Annotated[int, Field(ge=0)]
+    completion_tokens: Annotated[int, Field(ge=0)]
+    total_tokens: Annotated[int, Field(ge=0)] | None = None
+    response_hash: Digest
+    transport_audit: DeskTransportAudit
 
 
 class DeskAttempt(BaseModel):
@@ -109,6 +155,14 @@ class DeskAttempt(BaseModel):
     latency_ms: Annotated[float, Field(ge=0, allow_inf_nan=False)]
     error: Failure | None = None
     provider_code: Annotated[str, Field(pattern=r"^[a-z][a-z0-9_]{0,60}$")] | None = None
+    transport_audit: DeskTransportAudit | None = None
+
+    @model_serializer(mode="wrap")
+    def _serialize(self, handler: SerializerFunctionWrapHandler):  # type: ignore[no-untyped-def]
+        fields = handler(self)
+        if self.transport_audit is None:
+            fields.pop("transport_audit", None)
+        return fields
 
     @model_validator(mode="after")
     def check_state(self) -> DeskAttempt:
@@ -116,7 +170,69 @@ class DeskAttempt(BaseModel):
             raise ValueError("The attempt status does not match its error.")
         if self.status == "completed" and (not self.model or not self.response_hash):
             raise ValueError("A completed attempt requires a model and response hash.")
+        self._check_transport_audit()
         return self
+
+    def _check_transport_audit(self) -> None:
+        audit = self.transport_audit
+        if self.provider not in {"opencode-cli", "opencode-systemone"}:
+            if audit is not None:
+                raise ValueError("Transport audit requires its recognized OpenCode provider.")
+            return
+
+        # The transport uses these receipt contracts, so resolve its model pins after import.
+        from aegis.harness.desk_opencode import _JEV_NAMES, ANALYST_MODEL, REVIEWER_MODEL
+
+        native = self.provider == "opencode-cli"
+        role, requested, allowed = (
+            ("analyst", ANALYST_MODEL, {ANALYST_MODEL})
+            if native
+            else ("reviewer", REVIEWER_MODEL, _JEV_NAMES)
+        )
+        if self.role != role:
+            raise ValueError("The OpenCode transport does not match the attempt role.")
+        recorded = (self.prompt_tokens, self.completion_tokens, self.total_tokens)
+        if self.response_hash is None:
+            if (
+                self.error != "provider_error"
+                or audit is not None
+                or self.model is not None
+                or self.requested_model not in (None, requested)
+                or any(value is not None for value in recorded)
+            ):
+                raise ValueError("An OpenCode provider failure cannot claim completed telemetry.")
+            return
+
+        if audit is None or self.error == "provider_error":
+            raise ValueError("A verified OpenCode response requires its transport audit.")
+        if self.requested_model != requested or self.model not in allowed:
+            raise ValueError("The reported model does not match the pinned free transport.")
+        if native:
+            if audit.provenance != "native_cli_catalog" or audit.billing_source is not None:
+                raise ValueError("Native model evidence requires native catalog provenance.")
+            keys = ("input", "output", "total")
+        else:
+            if audit.provenance != "system_one_response":
+                raise ValueError("Jev model evidence requires System One response provenance.")
+            keys = ("input_tokens", "output_tokens", "total_tokens")
+        tokens = audit.reported_tokens
+        if (
+            any(key not in tokens for key in keys[:2])
+            or tuple(tokens.get(key) for key in keys) != recorded
+        ):
+            raise ValueError(
+                "The attempt and transport audit disagree about reported token counts."
+            )
+        if native:
+            extra = sum(tokens.get(key, 0) for key in ("reasoning", "cache_read", "cache_write"))
+        else:
+            extra = 0
+            for key, counter in zip(keys[:2], ("billing_input", "billing_output"), strict=True):
+                if counter in tokens and tokens[counter] != tokens[key]:
+                    raise ValueError("The recorded System One billing token counters disagree.")
+        total = tokens.get(keys[2])
+        if total is not None and total != tokens[keys[0]] + tokens[keys[1]] + extra:
+            raise ValueError("The recorded OpenCode token total is inconsistent.")
 
 
 class DeskPolicyApplication(BaseModel):
@@ -360,7 +476,7 @@ def _invoke(
     payload: dict[str, object],
     attempts: list[DeskAttempt],
     mode: ResponseMode,
-) -> DeskModelResponse | None:
+) -> DeskCompletion | None:
     system, user, max_tokens, input_hash = _invocation_input(role, payload, mode)
     start = perf_counter()
     try:
@@ -377,12 +493,17 @@ def _invoke(
             )
         )
         return None
+    transport = response if isinstance(response, DeskTransportCompletion) else None
     attempts.append(
         DeskAttempt(
             role=role,
             status="completed",
             input_hash=input_hash,
-            response_hash=hashlib.sha256(response.content.encode("utf-8")).hexdigest(),
+            response_hash=(
+                transport.response_hash
+                if transport is not None
+                else hashlib.sha256(response.content.encode("utf-8")).hexdigest()
+            ),
             model=response.actual_model,
             requested_model=response.requested_model,
             provider=response.provider,
@@ -390,6 +511,7 @@ def _invoke(
             completion_tokens=response.completion_tokens,
             total_tokens=response.total_tokens,
             latency_ms=(perf_counter() - start) * 1000,
+            transport_audit=transport.transport_audit if transport is not None else None,
         )
     )
     return response
