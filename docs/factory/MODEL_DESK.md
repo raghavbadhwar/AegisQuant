@@ -110,18 +110,22 @@ their original packets.
 ## OpenRouter free models
 
 Use the Cloud secret settings to bind your OpenRouter key as `OPENROUTER_API_KEY`.
-Allow `openrouter.ai` on the host and choose a named `:free` variant that supports
-JSON responses. The finance-and-accounting-sorted catalog returned NVIDIA
-Nemotron 3.5 Super VL first among seven verified named free text variants with
-JSON and output token controls. This is the initial fallback candidate. Live
-AegisQuant comparison requires a bound OpenRouter key.
+Allow `openrouter.ai` on the host and configure named `:free` variants for each
+role. The finance-and-accounting-sorted catalog returned **NVIDIA Nemotron 3.5
+Super VL Free** first among seven variants compatible with the desk's model ID,
+JSON and output-limit requirements. Use it as the first reasoning candidate and
+**Gemma 4 31B Free** as a separate decision candidate. Live inference and a
+same-packet comparison require the OpenRouter key binding.
 [OpenRouter model catalog API](https://openrouter.ai/docs/api/api-reference/models/get-models)
 
 ```bash
-unset AEGIS_DESK_BASE_URL AEGIS_DESK_EXPECTED_MODEL
+unset AEGIS_DESK_BASE_URL AEGIS_DESK_EXPECTED_MODEL AEGIS_DESK_REVIEWER_EXPECTED_MODEL
 export AEGIS_DESK_PROVIDER=openrouter
 export AEGIS_DESK_MODEL=nvidia/nemotron-3.5-super-vl:free
+export AEGIS_DESK_REVIEWER_MODEL=google/gemma-4-31b-it:free
 export AEGIS_DESK_RESPONSE_MODE=selection-v1
+.venv/bin/python -m apps.model_desk run --packet packet.json --out openrouter-receipt.json
+.venv/bin/python -m apps.model_desk verify openrouter-receipt.json --packet packet.json
 ```
 
 The model endpoint receives the research question and eligible filing excerpts.
@@ -161,3 +165,9 @@ verified native Jev decisions at zero reported cost. The anonymous DeepSeek
 request reached the official service and exhausted its free quota before it
 produced a response. Signed-in completion and the paired live run remain to be
 verified. [Native probes](evidence/opencode-free-probes/)
+
+Run both provider paths on the same packet with distinct output paths to compare
+the resulting receipts. In a live follow-up, Jev reported zero cost and withheld
+an unsupported trade-receivables proposal. It also withheld the correct inventory
+proposal. The DeepSeek analyst timed out anonymously on the same inventory packet.
+[Follow-up receipts](evidence/opencode-free-probes/#filing-packet-follow-up)
