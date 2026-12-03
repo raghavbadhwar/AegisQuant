@@ -9,7 +9,7 @@ from pathlib import Path
 import httpx
 import pytest
 
-from apps.terminal_api import create_app
+from apps.terminal_api import _fixture_desk_report, create_app
 from apps.terminal_runs import (
     PaperRunCommand,
     PaperRunConflict,
@@ -20,6 +20,20 @@ from apps.terminal_runs import (
 )
 
 PROMPT = "Backtest AAPL, MSFT from 2024-01-01 to 2024-03-31 weekly"
+
+
+def test_terminal_replay_keeps_the_socket_guard_out_of_the_http_process(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def forbidden_in_http_process() -> None:
+        pytest.fail("The replay socket guard must run outside the HTTP process.")
+
+    monkeypatch.setattr("aegis.harness.graph.deny_network_io", forbidden_in_http_process)
+    _fixture_desk_report.cache_clear()
+    try:
+        assert _fixture_desk_report().audit_status == "approved"
+    finally:
+        _fixture_desk_report.cache_clear()
 
 
 def test_plan_normalizes_parameters_and_cost_stress() -> None:

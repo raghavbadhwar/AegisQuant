@@ -7,6 +7,8 @@ import io
 import os
 import re
 import sqlite3
+import subprocess
+import sys
 from contextlib import closing
 from dataclasses import dataclass, field
 from datetime import date
@@ -28,7 +30,7 @@ from aegis.contracts import CompanyResearchRequest, FundamentalResearchDossier
 from aegis.contracts.execution import Fill
 from aegis.data import FixtureDataClient
 from aegis.fund.backtest import BacktestResult, backtest_fund
-from aegis.fund.ledger import SQLiteRunLedger
+from aegis.fund.ledger import CycleRecord, SQLiteRunLedger
 from aegis.fund.spec import load_fund_spec
 from aegis.fundamentals.fixtures import FundamentalFixture
 from aegis.fundamentals.graph import FixtureFundamentalProvider, run_fundamental_graph
@@ -57,7 +59,6 @@ from aegis.reporting.research_desk import ResearchDeskReport, build_research_des
 from aegis.reporting.view_models import evidence_rows, graph_rows, portfolio_rows, run_summary
 from aegis.research_lab.execution_costs import ExecutionCostStudy, execute_cost_study
 from apps.forecast_evaluation import demo_forecast_spec
-from apps.replay_service import run_frozen_replay
 from apps.terminal_runs import (
     PaperRunCommand,
     PaperRunComparison,
@@ -190,11 +191,26 @@ def _fixture_cost_study() -> ExecutionCostStudy:
 @lru_cache(maxsize=1)
 def _fixture_desk_report() -> ResearchDeskReport:
     with TemporaryDirectory(prefix="aegis-terminal-replay-") as directory:
-        record = run_frozen_replay(
-            ROOT,
-            FIXTURES / "cases/nvda_earnings_case.json",
-            Path(directory) / "replay.sqlite",
-        )
+        # The replay guard patches sockets process-wide. Keep it outside the HTTP worker.
+        try:
+            process = subprocess.run(
+                [
+                    sys.executable,
+                    "-m",
+                    "apps.cli",
+                    "replay",
+                    str(FIXTURES / "cases/nvda_earnings_case.json"),
+                    "--ledger",
+                    str(Path(directory) / "replay.sqlite"),
+                ],
+                cwd=ROOT,
+                check=True,
+                capture_output=True,
+                timeout=45,
+            )
+        except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
+            raise HTTPException(503, "The sealed research replay could not finish.") from exc
+        record = CycleRecord.model_validate_json(process.stdout)
         return build_research_desk_report(record.dossier)
 
 

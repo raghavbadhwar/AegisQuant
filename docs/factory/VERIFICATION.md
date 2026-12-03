@@ -64,3 +64,9 @@ viewport, it moved from 1,410 px to 647 px and ended at 827 px.
 
 Two fresh CLI replays at the terminal checkpoint produced byte-identical JSON with
 SHA-256 `80bc8c10d7a9668e1dbab77f5341c0aef19f0a8d4d3b3ab004acdce9e248a53f`.
+
+The expanded parallel browser workload exposed a process-wide socket guard in the
+research replay endpoint. The terminal now runs the sealed replay through the existing
+CLI in a child process. A regression test fails if the replay socket guard runs in the
+HTTP process. The 20 focused application and boundary checks and all five Chromium
+journeys passed with the isolated replay.
