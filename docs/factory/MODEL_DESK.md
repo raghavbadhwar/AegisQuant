@@ -106,3 +106,28 @@ excerpts with short numbered aliases and grouped UTC availability times. The
 application turns selected aliases into the original verified citations. The
 full-quote mode remains the default. Receipts for both modes validate against
 their original packets.
+
+## OpenRouter free models
+
+Use the Cloud secret settings to bind your OpenRouter key as `OPENROUTER_API_KEY`.
+Allow `openrouter.ai` on the host and choose a named `:free` variant that supports
+JSON responses. A catalog check in this Cloud environment confirmed zero prompt and
+completion prices and JSON support for the following variant.
+[Free model catalog](https://openrouter.ai/collections/free-models)
+
+```bash
+unset AEGIS_DESK_BASE_URL AEGIS_DESK_EXPECTED_MODEL
+export AEGIS_DESK_PROVIDER=openrouter
+export AEGIS_DESK_MODEL=google/gemma-4-31b-it:free
+export AEGIS_DESK_RESPONSE_MODE=selection-v1
+```
+
+The model endpoint receives the research question and eligible filing excerpts.
+Enable it only for packets authorized for that provider. AegisQuant pins the exact
+model and sends zero-price routing limits. A missing key, exhausted quota or
+unavailable free route produces an explicit failure. Keep the key in the host's
+secret store. [OpenRouter routing controls](https://openrouter.ai/blog/insights/model-routing/)
+
+For a free-only run, use a workspace without separately billed provider keys.
+AegisQuant checks the reported upstream cost when available and requires
+verifiable zero upstream cost for explicitly reported BYOK requests.

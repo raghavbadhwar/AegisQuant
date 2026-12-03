@@ -161,3 +161,18 @@ probes, Ruff, mypy and 380 isolated application tests. Patch SHA-256
 The earlier 4/4 Apple result used the short prototype prompts described above.
 The reviewed implementation adds UTC availability metadata. Production inference
 quality on independently authored, unseen evidence remains unmeasured.
+
+### Named free hosted provider
+
+C20 verified the fixed OpenRouter endpoint, exact named free model, zero-price
+request controls and no fallback. Its repair rejects nonzero upstream charges
+even when the top-level OpenRouter cost is zero. The tested dual role uses two
+explicitly named free variants with the same key binding, preserves eligible
+source filtering, and records provider failures without credential details.
+C20 passed 29 focused tests, 25 additional independent cost probes, and 415
+isolated application tests. Patch SHA-256
+`3676ff4cc2fc3e0eb40c4260e8439331249bb7b027b8fd516bc91feb76276530`.
+
+The OpenRouter catalog is reachable from this Cloud environment. The catalog
+reported `google/gemma-4-31b-it:free` at zero input and output price with JSON
+support. Authenticated model quality and account billing have yet to be tested.
