@@ -405,3 +405,22 @@ projection preservation. The reviewed audit supports five more points
 after exact release verification, raising the total to **45/100**.
 The primary blinded benchmark still needs its separate labels and run.
 [Independent review and correction receipts](evidence/material-omission-audit/)
+
+
+### Matched free-route and native completion diagnostics
+
+The two existing synthetic cases were replayed with the same frozen
+packets and analyst/reviewer budgets. Deterministic extraction matched
+both, Nemotron/Gemma matched inventory, and DeepSeek timed out on both.
+The pinned TradingAgents v1.0.1 engine completed both canonical synthetic
+turns over the verified free Nemotron route. Both answers failed the
+shared citation schema, and a native usage total excluded two capped
+retries that are preserved in the wire records.
+
+C39 adds approved native completion intake to the offline paired scorer.
+The rejected candidate patches and independent technical reviews are
+preserved alongside the factory receipt. See draft PR #2 for exact
+release checks. The synthetic diagnostics and tooling add no points.
+[Matched free routes](evidence/matched-free-selection-v2/) ·
+[Native diagnostic captures](evidence/native-free-synthetic/) ·
+[C39 factory evidence](evidence/native-completion-scoring/)

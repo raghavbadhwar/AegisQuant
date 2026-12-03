@@ -8,6 +8,7 @@ import math
 from collections import Counter
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from hashlib import sha256
 from pathlib import Path
 from typing import Annotated, Literal
 
@@ -17,6 +18,14 @@ from aegis.contracts import canonical_json
 from aegis.contracts.quant import FrozenContractModel, HashedContractModel, Sha256
 from aegis.harness.desk_contracts import DeskAnswer, DeskPacket, verify_desk_answer
 from aegis.harness.desk_evaluation import deterministic_extract
+from aegis.harness.desk_native_completions import (
+    NATIVE_COMPLETION_SCHEMA,
+    NativeCompletionApproval,
+    NativeCompletionEvidence,
+    NativeCompletionManifest,
+    build_tradingagents_completion_manifest,
+    check_native_json_members,
+)
 from aegis.harness.desk_native_qualification import (
     MAX_NATIVE_TRACE_BYTES,
     NATIVE_FAILURE_SCHEMA,
@@ -172,13 +181,39 @@ class QualificationReport(HashedContractModel):
     unchanged: int
 
 
-Route = QualificationManifest | NativeFailureManifest | Literal["deterministic"]
+Route = (
+    QualificationManifest
+    | NativeFailureManifest
+    | NativeCompletionManifest
+    | Literal["deterministic"]
+)
 Side = Literal["left", "right"]
 
 
 @dataclass(frozen=True)
-class _BoundNativeFailure:
-    submitted_requests: int
+class _BoundNativeOutcome:
+    answer: DeskAnswer | None
+    usage: QualificationUsage
+    receipt_hash: Sha256 | None = None
+
+
+def _bind_completion(
+    case: QualificationCase, evidence: NativeCompletionEvidence, approval: NativeCompletionApproval
+) -> _BoundNativeOutcome:
+    result = evidence.verify_packet(case.packet, approval)
+    return _BoundNativeOutcome(
+        answer=result.answer,
+        receipt_hash=evidence.trace_sha256,
+        usage=QualificationUsage(
+            model_attempts=result.model_attempts,
+            prompt_tokens_reported=result.model_attempts,
+            completion_tokens_reported=result.model_attempts,
+            latency_attempts_reported=result.model_attempts,
+            prompt_tokens=result.prompt_tokens,
+            completion_tokens=result.completion_tokens,
+            latency_ms=result.latency_ms,
+        ),
+    )
 
 
 def _bind_receipts(
@@ -199,21 +234,41 @@ def _bind_receipts(
 
 def _bind_route(
     suite: QualificationSuite, route: Route
-) -> Mapping[str, DeskReceipt | _BoundNativeFailure]:
+) -> Mapping[str, DeskReceipt | _BoundNativeOutcome]:
     if route == "deterministic":
         return {}
     if isinstance(route, QualificationManifest):
         return _bind_receipts(suite, route)
-    evidence = {item.case_id: item for item in route.outcomes}
+    observed_cases = {item.case_id for item in route.outcomes}
     case_ids = {case.case_id for case in suite.cases}
-    missing, unknown = case_ids - evidence.keys(), evidence.keys() - case_ids
+    missing, unknown = case_ids - observed_cases, observed_cases - case_ids
     if missing or unknown:
         raise ValueError(
             f"Route {route.route_id} has missing cases {sorted(missing)} "
             f"and unknown cases {sorted(unknown)}."
         )
+    if isinstance(route, NativeCompletionManifest):
+        if route.route_id == _DETERMINISTIC_ID:
+            raise ValueError("The extraction baseline has a reserved route ID.")
+        completions = {item.case_id: item for item in route.outcomes}
+        return {
+            case.case_id: _bind_completion(case, completions[case.case_id], route.approval)
+            for case in suite.cases
+        }
+    failures = {item.case_id: item for item in route.outcomes}
     return {
-        case.case_id: _BoundNativeFailure(evidence[case.case_id].verify_packet(case.packet))
+        case.case_id: _BoundNativeOutcome(
+            answer=None,
+            usage=QualificationUsage(
+                model_attempts=failures[case.case_id].verify_packet(case.packet),
+                prompt_tokens_reported=0,
+                completion_tokens_reported=0,
+                latency_attempts_reported=0,
+                prompt_tokens=None,
+                completion_tokens=None,
+                latency_ms=None,
+            ),
+        )
         for case in suite.cases
     }
 
@@ -236,20 +291,11 @@ def _usage(receipt: DeskReceipt | None) -> QualificationUsage:
 
 
 def _score_case(
-    case: QualificationCase, evidence: DeskReceipt | _BoundNativeFailure | None
+    case: QualificationCase, evidence: DeskReceipt | _BoundNativeOutcome | None
 ) -> QualificationCaseResult:
     receipt = evidence if isinstance(evidence, DeskReceipt) else None
-    if isinstance(evidence, _BoundNativeFailure):
-        answer = None
-        usage = QualificationUsage(
-            model_attempts=evidence.submitted_requests,
-            prompt_tokens_reported=0,
-            completion_tokens_reported=0,
-            latency_attempts_reported=0,
-            prompt_tokens=None,
-            completion_tokens=None,
-            latency_ms=None,
-        )
+    if isinstance(evidence, _BoundNativeOutcome):
+        answer, usage = evidence.answer, evidence.usage
     else:
         answer = receipt.answer if receipt is not None else deterministic_extract(case.packet)
         verify_desk_answer(case.packet, answer)
@@ -287,7 +333,7 @@ def _score_case(
         outcome = "exact_match"
     return QualificationCaseResult(
         outcome=outcome,
-        receipt_hash=receipt.receipt_hash if receipt is not None else None,
+        receipt_hash=evidence.receipt_hash if evidence is not None else None,
         missing_findings=missing_findings,
         missing_source_ids=missing_sources,
         unsupported_findings=unsupported,
@@ -361,8 +407,8 @@ def qualify_desk(suite: QualificationSuite, left: Route, right: Route) -> Qualif
     if left_id == right_id:
         raise ValueError("The comparison requires two distinct route identities.")
     lhs, rhs = _bind_route(suite, left), _bind_route(suite, right)
-    if {item.receipt_hash for item in lhs.values() if isinstance(item, DeskReceipt)} & {
-        item.receipt_hash for item in rhs.values() if isinstance(item, DeskReceipt)
+    if {item.receipt_hash for item in lhs.values() if item.receipt_hash is not None} & {
+        item.receipt_hash for item in rhs.values() if item.receipt_hash is not None
     }:
         raise ValueError("The two routes must use independently captured receipts.")
 
@@ -407,13 +453,25 @@ def qualify_desk(suite: QualificationSuite, left: Route, right: Route) -> Qualif
     )
 
 
-def _read_route(value: str) -> Route:
+def _read_route(value: str, expected_sha256: str | None = None) -> Route:
     if value == "deterministic":
+        if expected_sha256 is not None:
+            raise ValueError("A manifest digest cannot be used with the deterministic baseline.")
         return "deterministic"
     data = Path(value).read_bytes()
+    if expected_sha256 is not None and sha256(data).hexdigest() != expected_sha256:
+        raise ValueError("Route manifest bytes do not match the expected SHA-256.")
     header = json.loads(data)
-    if isinstance(header, dict) and header.get("schema_version") == NATIVE_FAILURE_SCHEMA:
-        return NativeFailureManifest.model_validate_json(data)
+    if isinstance(header, dict):
+        if header.get("schema_version") == NATIVE_FAILURE_SCHEMA:
+            return NativeFailureManifest.model_validate_json(data)
+        if header.get("schema_version") == NATIVE_COMPLETION_SCHEMA:
+            if expected_sha256 is None:
+                raise ValueError(
+                    "A native completion route requires its approved manifest SHA-256."
+                )
+            check_native_json_members(data)
+            return NativeCompletionManifest.model_validate_json(data)
     return QualificationManifest.model_validate_json(data)
 
 
@@ -432,10 +490,16 @@ def main(argv: Sequence[str] | None = None) -> None:
             required=True,
             help="Choose deterministic or a receipt or native manifest path",
         )
+        score.add_argument(f"--{side}-sha256", help="Exact approved manifest digest for this route")
     native = commands.add_parser(
         "native-failures", help="Bind retained TradingAgents timeout traces"
     )
     native.add_argument("--trace", type=Path, action="append", required=True)
+    completions = commands.add_parser(
+        "native-completions", help="Bind independently approved TradingAgents completion traces"
+    )
+    completions.add_argument("--approval", type=Path, required=True)
+    completions.add_argument("--trace", type=Path, action="append", required=True)
     packets = commands.add_parser("packets", help="Export runtime packets without case labels")
     inspect = commands.add_parser("inspect", help="Inspect operator-only labels and receipts")
     inspect.add_argument("--manifest", type=Path)
@@ -449,10 +513,23 @@ def main(argv: Sequence[str] | None = None) -> None:
             traces = [_read_native_trace(path) for path in args.trace]
             print(canonical_json(build_tradingagents_failure_manifest(traces)))
             return
+        if args.command == "native-completions":
+            approval_bytes = args.approval.read_bytes()
+            check_native_json_members(approval_bytes)
+            approval = NativeCompletionApproval.model_validate_json(approval_bytes)
+            traces = [_read_native_trace(path) for path in args.trace]
+            print(canonical_json(build_tradingagents_completion_manifest(approval, traces)))
+            return
         suite = QualificationSuite.model_validate_json(args.suite.read_bytes())
         if args.command == "score":
             print(
-                canonical_json(qualify_desk(suite, _read_route(args.left), _read_route(args.right)))
+                canonical_json(
+                    qualify_desk(
+                        suite,
+                        _read_route(args.left, args.left_sha256),
+                        _read_route(args.right, args.right_sha256),
+                    )
+                )
             )
             return
         cases = tuple(case for case in suite.cases if args.case_id in (None, case.case_id))

@@ -1,0 +1,1 @@
+{"adapter_sha256":"5f099e7822f4ae91cc4d73271abd1ed0fde7b942d88ecd03938216cfeafd7c2f","expected_model":"nvidia/nemotron-3.5-super-vl:free","reviewer_id":"c39-independent-capture-audit","revision":"121265d18d467ac717f7af99cb0d669c15d2e73c","route_id":"tradingagents-native-synthetic-inventory","trace_sha256":["2a0fc51bbfb3f6cdb253b0b7f5eb0bf30d028c15f0c5e7d4e2117735d1fe59d2"]}

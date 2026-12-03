@@ -9,6 +9,30 @@ whose reporting windows remain disjoint from the development evidence
 before sealing the primary holdout.
 [Qualification gates](QUALIFICATION.md)
 
+## Prepare custody and rights
+
+Use a private source directory controlled by the study custodian. The custodian
+screens only accession, issuer, form, and reporting-window metadata before
+assigning cases. Record the complete comparison windows of both filings,
+including any annual or year-to-date operands and the affected periods of an
+amendment. Use the published development evidence to check CIK, accession,
+and period overlap. The cutoff is checked separately from the reporting period.
+The September 2025 intake remains excluded.
+
+The acquisition record needs an authorized EDGAR contact and distinct
+permissions for internal retention, publication, and disclosure to each
+route. Seal the custody register and publish its approved digest and aggregate
+coverage. Keep license terms or participant identities private where required.
+The custodian retains the label files and adjudication decisions while model
+operators receive only opaque IDs and eligible packets.
+
+Record the number of independent issuer groups and the expected number of
+discordant pairs before agreeing a sample size. Seal the procedure for
+insufficient precision or sample attrition before running any candidate.
+Include question types with sufficient, insufficient and contradictory
+evidence. Reserve separate untouched groups for both candidate generations
+and publish the exclusion checks before tuning.
+
 ## Freeze the filing benchmark
 
 1. Acquire original filings and acceptance metadata through an authorized source.

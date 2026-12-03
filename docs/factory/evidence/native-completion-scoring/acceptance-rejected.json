@@ -1,0 +1,6 @@
+{
+  "candidate_sha256": "22d84927d24ac8c14e2d64c5d487a2675cb47b09559b393704bc37754cf06625",
+  "base": "bb3d62a5b166b219b0b6ad47288d4c957e95fc1f",
+  "decision": "reject",
+  "reason": "Independent acceptance passed 42 of 43 cases. The Python approval API rejected the JSON-style array that the CLI accepted."
+}

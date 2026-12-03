@@ -1,0 +1,248 @@
+{
+  "adapter_sha256": "0a0f2b31f6692e75f3a2e9ab397d6617aeef3140570bf6f8c35641438df1128a",
+  "catalog_projection_sha256": "620a927199f15d9d7d3bcb142f334f1119389a18ff6bab1899a44b7466a0c9c6",
+  "catalog_prompt_and_completion_prices": {
+    "completion": "0",
+    "prompt": "0"
+  },
+  "expected_and_reported_model": "nvidia/nemotron-3.5-super-vl:free",
+  "limitations": [
+    "The matched request digests identify native streaming JSON at the loopback relay ingress. The relay transforms outbound OpenRouter JSON to enforce free-only routing and the per-attempt cap.",
+    "Response digests and zero billing are recorded by the relay. External request and response bodies were unavailable for independent raw wire rehashing. Latency is relay-observed time.",
+    "Both frozen synthetic packets had zero withheld excerpts. This audit establishes cutoff binding for these packets and does not exercise a live future-excerpt refusal.",
+    "Finance labels, real-data scoring and rubric awards are outside this attestation."
+  ],
+  "observations": {
+    "corroborated-target": {
+      "answer_json_syntax_valid": true,
+      "cutoff": "2025-05-12T15:00:00+00:00",
+      "disposition": "Withhold from the C39 completion input. The relay rejected two length-limited responses before the native turn recovered. All four submitted attempts must be preserved. Native usage reconciles only the two accepted responses, and the raw answer supplies duplicate flat findings and exact_quote fields in place of nested citations.",
+      "eligible_source_ids": [
+        "capex-quarterly",
+        "capex-transcript"
+      ],
+      "native_turn_status": "completed",
+      "native_usage": {
+        "cacheReadTokens": 0,
+        "inputTokens": 2086,
+        "outputTokens": 409,
+        "reasoningTokens": 0
+      },
+      "native_wall_ms": 17170.74801,
+      "packet_file": "corroborated-target.packets.json",
+      "packet_file_sha256": "64723bf8e682ffea1813b41cfb32ba5f170b3d03e6f53087d737870d6c7ec9b9",
+      "packet_sha256": "7bd66e4f2ebeef3be07e127ec024e7745b6521b2d3778b28dc742a3302fceb7f",
+      "provider_records": [
+        {
+          "completion_tokens": 132,
+          "configured_model": "nvidia/nemotron-3.5-super-vl:free",
+          "cost": 0,
+          "file": "provider-call-3.json",
+          "finish_reason": "tool_calls",
+          "http_status": 200,
+          "latency_ms": 1476.2114579999661,
+          "prompt_tokens": 883,
+          "request_sha256": "fdc4c6b76d3e34a58eceb3bbae84e7cef4be69f14ddcd11feb859e53a3f9cda1",
+          "response_sha256": "94db07f5a3214c52b127ad7a335869fb4c32a09d8ff689179b41b5a1170b6d8b",
+          "served_model": "nvidia/nemotron-3.5-super-vl:free",
+          "sha256": "bd60ae4164854af9bf84683e8a2bdacb65d1902981cfa7499c63d2ee6c2c2ae1"
+        },
+        {
+          "completion_tokens": 384,
+          "configured_model": "nvidia/nemotron-3.5-super-vl:free",
+          "cost": 0,
+          "failure": "ValueError",
+          "file": "provider-call-4.json",
+          "finish_reason": "length",
+          "http_status": 200,
+          "latency_ms": 5233.483246999981,
+          "prompt_tokens": 1203,
+          "request_sha256": "de796d2d12765723940969dcec9ca72302f53043a7b9dd5b2412702cc6159ef5",
+          "response_sha256": "bb69f3d5f04b0d9717b4071a8ed4e62cd5ea2176a2ed24d3432728aebdc6c5bf",
+          "served_model": "nvidia/nemotron-3.5-super-vl:free",
+          "sha256": "045c6d2b30e710b27450b88c7e47b7a5b960802cca015e5a28f8a93b7d6a5655"
+        },
+        {
+          "completion_tokens": 384,
+          "configured_model": "nvidia/nemotron-3.5-super-vl:free",
+          "cost": 0,
+          "failure": "ValueError",
+          "file": "provider-call-5.json",
+          "finish_reason": "length",
+          "http_status": 200,
+          "latency_ms": 4524.853114000052,
+          "prompt_tokens": 1203,
+          "request_sha256": "de796d2d12765723940969dcec9ca72302f53043a7b9dd5b2412702cc6159ef5",
+          "response_sha256": "51dcbc0e1b11af905edbca79073c32fcb6282c0098dbf3fa7e7818ba5d58e07c",
+          "served_model": "nvidia/nemotron-3.5-super-vl:free",
+          "sha256": "4e903c2145869a2d3bd4e5d8219efeef7e13febeaca9512c24c9354fcf9720cd"
+        },
+        {
+          "completion_tokens": 277,
+          "configured_model": "nvidia/nemotron-3.5-super-vl:free",
+          "cost": 0,
+          "file": "provider-call-6.json",
+          "finish_reason": "stop",
+          "http_status": 200,
+          "latency_ms": 2783.2748160000165,
+          "prompt_tokens": 1203,
+          "request_sha256": "de796d2d12765723940969dcec9ca72302f53043a7b9dd5b2412702cc6159ef5",
+          "response_sha256": "742b76d452e819d6393ff6aafc8582a430b804faaddeed966cf5539d85495b4c",
+          "served_model": "nvidia/nemotron-3.5-super-vl:free",
+          "sha256": "8f7aa205d919216c69e8c1bfda41ae9cbc6977e9135f9bee7e52745e5a344f3c"
+        }
+      ],
+      "raw_answer_schema_errors": [
+        {
+          "path": [
+            "findings",
+            0,
+            "source_id"
+          ],
+          "type": "extra_forbidden"
+        },
+        {
+          "path": [
+            "findings",
+            0,
+            "exact_quote"
+          ],
+          "type": "extra_forbidden"
+        },
+        {
+          "path": [
+            "findings",
+            0,
+            "citations"
+          ],
+          "type": "missing"
+        },
+        {
+          "path": [
+            "findings",
+            1,
+            "source_id"
+          ],
+          "type": "extra_forbidden"
+        },
+        {
+          "path": [
+            "findings",
+            1,
+            "exact_quote"
+          ],
+          "type": "extra_forbidden"
+        },
+        {
+          "path": [
+            "findings",
+            1,
+            "citations"
+          ],
+          "type": "missing"
+        }
+      ],
+      "raw_answer_sha256": "c525f566baf16d6a976719cae13e8cc9d69af84a4cf2daa72d3384687df95bc2",
+      "trace_file": "corroborated-target.live.json",
+      "trace_sha256": "18187c8a0a52967298d02e9204fbe752d9da19b7fa3459f805d279be1127757e",
+      "wire_usage_all_attempts": {
+        "completion_tokens": 1177,
+        "prompt_tokens": 4492,
+        "relay_latency_ms": 14017.822635000015
+      },
+      "withheld_source_ids": []
+    },
+    "reported-inventory": {
+      "answer_json_syntax_valid": true,
+      "cutoff": "2025-05-12T15:00:00+00:00",
+      "disposition": "Independently attested for one synthetic offline operating-failure check. Preserve the original raw answer, exact capture bytes and both successful provider calls. The flat source_id/quote fields and non-null answered reason violate DeskAnswer. The expected result is operating_failure with observed usage.",
+      "eligible_source_ids": [
+        "inv-financials",
+        "inv-note"
+      ],
+      "native_turn_status": "completed",
+      "native_usage": {
+        "cacheReadTokens": 0,
+        "inputTokens": 2083,
+        "outputTokens": 485,
+        "reasoningTokens": 0
+      },
+      "native_wall_ms": 6980.364856,
+      "packet_file": "reported-inventory.packets.json",
+      "packet_file_sha256": "0072e2ed6dd2085f9c1edeab7cb71e038d88c96ac98c869d477dfe3b016a109f",
+      "packet_sha256": "9559c83cb3f3ab55d9912b46b1103286ef9e136367c0ed3ee93522e5866fdf1d",
+      "provider_records": [
+        {
+          "completion_tokens": 158,
+          "configured_model": "nvidia/nemotron-3.5-super-vl:free",
+          "cost": 0,
+          "file": "provider-call-1.json",
+          "finish_reason": "tool_calls",
+          "http_status": 200,
+          "latency_ms": 2285.372102999986,
+          "prompt_tokens": 883,
+          "request_sha256": "274279b8318e0d3aa5e4f4a08d076d2eba259056f0b2b0990d73c190c9dcbd2c",
+          "response_sha256": "73f9c16315d7f91552acfab9f1777d172ad0cd2e583a3f21fed26b911d4ee358",
+          "served_model": "nvidia/nemotron-3.5-super-vl:free",
+          "sha256": "04b3a36655ea55007e81ae4436f9adc413d3f0f86572777d47f592361023394e"
+        },
+        {
+          "completion_tokens": 327,
+          "configured_model": "nvidia/nemotron-3.5-super-vl:free",
+          "cost": 0,
+          "file": "provider-call-2.json",
+          "finish_reason": "stop",
+          "http_status": 200,
+          "latency_ms": 4559.4308070000125,
+          "prompt_tokens": 1200,
+          "request_sha256": "d42ac6baae0679ea52f587292d1daa71e874cbafb2ae6302939352987b24bf51",
+          "response_sha256": "fcc2164f899ac6d9edb995eb97d1e548a890183f8113a44869fbcd0e85187055",
+          "served_model": "nvidia/nemotron-3.5-super-vl:free",
+          "sha256": "d4cbc4c05250ceb6a8ca750e9d810f49b5b015666f84c002183e861a29fd29fa"
+        }
+      ],
+      "raw_answer_schema_errors": [
+        {
+          "path": [
+            "findings",
+            0,
+            "source_id"
+          ],
+          "type": "extra_forbidden"
+        },
+        {
+          "path": [
+            "findings",
+            0,
+            "quote"
+          ],
+          "type": "extra_forbidden"
+        },
+        {
+          "path": [
+            "findings",
+            0,
+            "citations"
+          ],
+          "type": "missing"
+        }
+      ],
+      "raw_answer_sha256": "ba9e15eece3ca0dc5fede3124ce32b88949f8f4a2198dec0725c33ab707f6a22",
+      "trace_file": "reported-inventory.live.json",
+      "trace_sha256": "990e6b06536148efe5f88ac9aa9169f63a75fd8281980ae09cf1ff38638f71a9",
+      "wire_usage_all_attempts": {
+        "completion_tokens": 485,
+        "prompt_tokens": 2083,
+        "relay_latency_ms": 6844.8029099999985
+      },
+      "withheld_source_ids": []
+    }
+  },
+  "relay_sha256": "f1db10dac8344e98e38ffa7c87514d15158216bfa31e50fee1ee08d47f7c3b71",
+  "reviewer_id": "codex-c39-independent-observer",
+  "scope": "Independent offline audit of two synthetic probe captures. No provider was called by the auditor.",
+  "source_suite_content_hash": "322b13c955b7852f036d9ecca7fd4199c52bd1caebc38c4a9780b70621cf1699",
+  "source_suite_file_sha256": "48bf91c7591972693981a6717aec36f2de6190225fbd7c20119cfb6d917c2506",
+  "upstream_lockfile_sha256": "e7d707e74944a19e21f179236f121285c21f66ffcf5717d87d3ee8186d98b6aa",
+  "upstream_revision": "121265d18d467ac717f7af99cb0d669c15d2e73c"
+}

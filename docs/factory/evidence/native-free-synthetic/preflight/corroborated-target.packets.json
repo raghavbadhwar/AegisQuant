@@ -1,0 +1,26 @@
+[
+  {
+    "case_id": "corroborated-target",
+    "packet": {
+      "question": "What was the capex target?",
+      "as_of": "2025-05-12T15:00:00Z",
+      "dataset_kind": "synthetic",
+      "evidence": [
+        {
+          "source_id": "capex-quarterly",
+          "available_at": "2025-05-11T15:00:00Z",
+          "text": "The capex target was $18 million.",
+          "content_hash": "5a79a3fc63e2cb3803331c9d7b2a7e268208777abe534f654787d96ea655d641",
+          "source_url": null
+        },
+        {
+          "source_id": "capex-transcript",
+          "available_at": "2025-05-11T15:00:00Z",
+          "text": "The capex target was $18 million.",
+          "content_hash": "5a79a3fc63e2cb3803331c9d7b2a7e268208777abe534f654787d96ea655d641",
+          "source_url": null
+        }
+      ]
+    }
+  }
+]

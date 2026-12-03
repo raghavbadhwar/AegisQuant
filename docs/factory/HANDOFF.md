@@ -2,8 +2,9 @@
 
 The goal is **at least 95 independently substantiated points out of 100** for
 an AI investment research product. The current substantiated score is
-**45/100** after the exact release checks. The existing work is on branch `codex/institutional-platform`,
-in draft PR #2 of `raghavbadhwar/AegisQuant`. Keep the goal active while
+**45/100** based on the reviewed awards below. The existing work is on branch
+`codex/institutional-platform`, in draft PR #2 of `raghavbadhwar/AegisQuant`.
+Keep the goal active while
 release evidence or authorized access is outstanding.
 [Draft PR](https://github.com/raghavbadhwar/AegisQuant/pull/2) · [Frozen rubric](QUALIFICATION.md)
 
@@ -28,14 +29,14 @@ market and production awards for corresponding evidence.
 
 ## Published checkpoint
 
-The incoming PR head was `29406983a97c6fc02c4e19a5f8b47358bbbc0bf4`.
-Both the [push run](https://github.com/raghavbadhwar/AegisQuant/actions/runs/47075805372)
-and the [PR run](https://github.com/raghavbadhwar/AegisQuant/actions/runs/47075817863)
-passed on that SHA. C28 adds explicit browser retry, legacy operation preservation
-and receipt lookup after reload. Reopen the same filing comparison in the same
-tab to recover the draft. The published evidence records the approved patch,
-sealed acceptance, first-party SEC captures and matched synthetic model probes.
-[Current evidence](evidence/dec-03-recovery/)
+The campaign resumed at `bb3d62a5b166b219b0b6ad47288d4c957e95fc1f`.
+Both its [push CI](https://github.com/raghavbadhwar/AegisQuant/actions/runs/47106268704)
+and [pull request CI](https://github.com/raghavbadhwar/AegisQuant/actions/runs/47106279456)
+passed. The incoming handoff's earlier `2940698` checkpoint had 15
+substantiated points. C28–C38 added the independently audited source,
+comparison, replay and recovery awards documented in the evidence log.
+For the current exact release and GitHub checks, see draft PR #2.
+[Point awards and study receipts](QUALIFICATION_EVIDENCE.md)
 
 ### Earlier checkpoints
 
@@ -135,6 +136,24 @@ as operating failures. Future native completions require recorded served
 model identity, validated evidence and a completed answer. The archived
 failure bridge adds no points to the frozen rubric.
 
+## C39 comparator completion intake and matched free models
+
+C39 adds offline intake for independently approved TradingAgents completion
+captures with pinned trace, tool adapter, packet, cutoff, model and usage.
+It preserves the older failure bridge. Independent acceptance and re-review
+records include the rejected bytes and the repaired candidate.
+[Factory review](evidence/native-completion-scoring/)
+
+On two existing synthetic packets with matched AegisQuant budgets, the
+deterministic comparator scored 2/2, OpenRouter Nemotron/Gemma scored 1/2
+and OpenCode DeepSeek/Jev scored 0/2. DeepSeek timed out twice before
+Jev could run. The TradingAgents diagnostic received six zero-cost wire
+responses on those same packets. Neither final answer satisfied the
+shared answer format. Two capped retries were missing from native usage
+and are retained in the wire receipts. These probes add no rubric points.
+[Free-route receipts](evidence/matched-free-selection-v2/) ·
+[Native comparator diagnostics](evidence/native-free-synthetic/)
+
 ## Continue the campaign
 
 1. Start from the draft PR branch. Read `AGENTS.md`, the frozen rubric and
@@ -168,11 +187,11 @@ bytes. Push reviewed work to draft PR #2.
 
 | Dependency | Current status | Evidence needed |
 |---|---|---|
-| Free inference | Both saved OpenCode and both saved OpenRouter bindings were present. The synthetic pair checks recorded DeepSeek timeouts and Nemotron budget failures. Gemma decision probes returned HTTP 429 on both bindings. | Resolve the named route failures without relaxing the free-only or evidence gates. Run the agreed real packets after clearance and freeze. |
-| Original SEC filings | Both SEC hosts were reachable. Two Apple complete submissions independently confirmed the earlier mirror bytes. The ingestion ledger currently binds delivered HTML. | Bind true original primary bytes to operational packets, qualify corrections and refresh, and record retention and provider disclosure rights for the new holdout. |
-| Market, corporate actions and execution | Frozen fixtures cover paper mechanics. IEX historical access was denied in this Cloud task. | An allowed, rights-cleared dataset covering the rubric and prospective or out-of-sample measurements. |
-| Independent labels and analyst pilot | The protocol exists and exploratory cases have specialist review. | Independent labels with adjudication, five consented matched workflows, repeat use and objective outcomes. |
-| Hosted pilot | The verified terminal runs in a local single-user workspace. | Authorized host, authenticated identity, TLS, independent tenant-isolation checks and an operator. |
+| Free inference | Both OpenCode and all three configured OpenRouter bindings were present. The named OpenRouter pair returned a verifiable inventory answer, followed by a reviewer HTTP failure on the corroboration case. DeepSeek timed out on both. | Repeat the same synthetic health check if the route changes. Before a real run, resolve the independent disclosure and holdout gates. Freeze native answer mapping and preserve per-attempt wire and accepted usage separately. |
+| Original SEC filings | C29–C36 verified original bytes and receipts, cutoffs, correction scope, and audited comparisons on development issuers. | The study custodian needs the EDGAR operator contact and signed retention, publication and named-provider disclosure permissions. Screen complete reporting windows and archive overlap checks before any primary labels or model calls. |
+| Market, corporate actions and execution | Frozen fixtures cover paper mechanics. IEX historical access was denied in the earlier Cloud task. | Provide an approved price, delisting, halt, corporate actions and historical membership source plus eligible fills or quotes for out-of-sample cost and stress qualification. |
+| Independent labels and analyst pilot | The protocol and acquisition checklist are drafted. Independent real labels and team consent are outstanding. | Name the custodian, two finance labelers and adjudicator. Provide an authorized route to recruit five teams. Freeze the primary cohort and two fresh improvement holdouts. |
+| Hosted pilot | Local verification and workspace restore are available. This Cloud instance exposes SSH only. | Supply the authorized host, identity provider, operator and two test tenants for TLS, tenant-isolation, restore and ownership checks. |
 
 Use OpenCode DeepSeek V4.1 Flash Free for the analyst and Jev 1.13 Free
 for typed review. The OpenRouter free candidates are NVIDIA Nemotron 3.5
