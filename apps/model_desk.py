@@ -5,15 +5,23 @@ from __future__ import annotations
 import argparse
 import os
 from collections.abc import Sequence
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from pydantic import ValidationError
 
 from aegis.contracts import canonical_json
-from aegis.harness.desk_contracts import DeskPacket
+from aegis.harness.desk_contracts import DeskAnswer, DeskPacket
 from aegis.harness.desk_evidence import filing_desk_packet
+from aegis.harness.desk_learning import (
+    DeskLearningReport,
+    DeskObservation,
+    DeskRelease,
+    approve_desk_policy,
+    learn_desk_policy,
+    observation,
+)
 from aegis.harness.model_desk import DeskReceipt, run_configured_desk, verify_desk_receipt
 from aegis.pit_data.archive import PITArchiveError
 
@@ -59,9 +67,45 @@ def main(argv: Sequence[str] | None = None) -> int:
     filing.add_argument("--question", required=True)
     filing.add_argument("--dataset-kind", required=True, choices=("archived", "synthetic"))
     filing.add_argument("--out", required=True, type=Path, help="New evidence packet JSON path")
+    observe = commands.add_parser("observe", help="Bind an analyst's reference to a desk run")
+    for argument in ("packet", "receipt", "reference", "out"):
+        observe.add_argument(f"--{argument}", required=True, type=Path)
+    observe.add_argument("--reviewer", required=True)
+    evolve = commands.add_parser("evolve", help="Probe and compose changes, then score holdout")
+    evolve.add_argument("--discovery", required=True, type=Path, nargs="+")
+    evolve.add_argument("--holdout", required=True, type=Path, nargs="+")
+    evolve.add_argument("--parent", type=Path)
+    evolve.add_argument("--out", required=True, type=Path)
+    approve = commands.add_parser("approve", help="Approve a passing report for explicit use")
+    approve.add_argument("--report", required=True, type=Path)
+    approve.add_argument("--approver", required=True)
+    approve.add_argument("--out", required=True, type=Path)
     args = parser.parse_args(argv)
 
     try:
+        if args.command == "observe":
+            observed = observation(
+                DeskPacket.model_validate_json(_read_file(args.packet)),
+                DeskReceipt.model_validate_json(_read_file(args.receipt)),
+                DeskAnswer.model_validate_json(_read_file(args.reference)),
+                args.reviewer.strip(),
+            )
+            _write_new(_new_output(args.out), canonical_json(observed) + "\n")
+            return 0
+        if args.command == "evolve":
+            parent = (
+                DeskRelease.model_validate_json(_read_file(args.parent)) if args.parent else None
+            )
+            discovery = [DeskObservation.model_validate_json(_read_file(p)) for p in args.discovery]
+            holdout = [DeskObservation.model_validate_json(_read_file(p)) for p in args.holdout]
+            report = learn_desk_policy(discovery, holdout, parent=parent)
+            _write_new(_new_output(args.out), canonical_json(report) + "\n")
+            return 0 if report.passes() else 1
+        if args.command == "approve":
+            report = DeskLearningReport.model_validate_json(_read_file(args.report))
+            release = approve_desk_policy(report, args.approver.strip(), datetime.now(UTC))
+            _write_new(_new_output(args.out), canonical_json(release) + "\n")
+            return 0
         if args.command == "filing-packet":
             out = _new_output(args.out)
             filing_packet = filing_desk_packet(
@@ -110,7 +154,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         parser.exit(2, "Desk packet or receipt file could not be read or written.\n")
     except PITArchiveError:
         parser.exit(2, "The filing archive failed provenance verification.\n")
-    except ValueError:
+    except ValueError as exc:
+        if args.command in {"observe", "evolve", "approve"}:
+            parser.exit(2, f"Desk learning validation failed. {exc}\n")
         if args.command == "verify":
             parser.exit(2, "Desk receipt failed integrity verification.\n")
         if args.command == "filing-packet":

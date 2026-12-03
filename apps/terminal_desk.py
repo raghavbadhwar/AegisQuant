@@ -116,7 +116,7 @@ def _save(
                 raise ValueError("A desk receipt does not match its reserved operation.")
 
 
-def _open(db_path: Path, receipt_hash: str) -> DeskReceipt | None:
+def _open(db_path: Path, receipt_hash: str) -> tuple[DeskPacket, DeskReceipt] | None:
     with closing(sqlite3.connect(db_path)) as connection:
         row = connection.execute(
             "SELECT evidence_json, receipt_json FROM filing_desk_receipts WHERE receipt_hash = ?",
@@ -129,7 +129,7 @@ def _open(db_path: Path, receipt_hash: str) -> DeskReceipt | None:
     if receipt.receipt_hash != receipt_hash:
         raise ValueError("A stored desk receipt does not match its index.")
     verify_desk_receipt(receipt, packet)
-    return receipt
+    return packet, receipt
 
 
 def create_desk_router(
@@ -191,12 +191,19 @@ def create_desk_router(
 
     @router.get("/v1/filings/desk/{receipt_hash}")
     def open_filing_desk(receipt_hash: Digest) -> DeskReceipt:
+        return open_review(receipt_hash)[1]
+
+    @router.get("/v1/filings/desk/{receipt_hash}/packet")
+    def open_filing_desk_packet(receipt_hash: Digest) -> DeskPacket:
+        return open_review(receipt_hash)[0]
+
+    def open_review(receipt_hash: Digest) -> tuple[DeskPacket, DeskReceipt]:
         try:
-            receipt = _open(db_path, receipt_hash)
+            record = _open(db_path, receipt_hash)
         except (sqlite3.Error, ValueError) as exc:
             raise HTTPException(500, "Filing desk receipt failed integrity verification.") from exc
-        if receipt is None:
+        if record is None:
             raise HTTPException(404, "Filing desk receipt is unavailable.")
-        return receipt
+        return record
 
     return router

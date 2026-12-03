@@ -7,6 +7,7 @@ type ReviewReceipt = {
   status: 'reviewed' | 'abstained' | 'failed'
   dataset_kind: 'archived' | 'synthetic' | 'user_provided'
   receipt_hash: string
+  policy_application?: {release_hash: string} | null
   answer: {
     reason: string | null
     findings: {text: string; citations: {source_id: string; quote: string}[]}[]
@@ -123,7 +124,11 @@ export function FilingDesk({query}: {query: string}) {
           title(attempt.role), title(attempt.provider_code ?? attempt.status), attempt.model ?? '—',
           attempt.total_tokens ?? '—', (attempt.latency_ms / 1000).toFixed(2) + ' s',
         ])}/>}
-      <a href={'/v1/filings/desk/' + encodeURIComponent(receipt.receipt_hash)}>Open model review receipt</a>
+      {receipt.policy_application && <p className="muted">Policy release <code>{receipt.policy_application.release_hash}</code></p>}
+      <div className="toolbar">
+        <a href={'/v1/filings/desk/' + encodeURIComponent(receipt.receipt_hash)}>Open model review receipt</a>
+        <a href={'/v1/filings/desk/' + encodeURIComponent(receipt.receipt_hash) + '/packet'}>Open evidence packet</a>
+      </div>
     </div>}
   </section>
 }

@@ -45,3 +45,8 @@ Its negative controls expose an answer that is quoted accurately and still misse
 conflicting evidence. The present receipts support safe completed-run recovery. Durable
 intermediate-stage resume and an independent labeled provider comparison remain open.
 See the [model desk guide](MODEL_DESK.md).
+
+The filing desk also implements a bounded [Propose–Probe–Compose learning loop](DESK_LEARNING.md)
+based on the Harness² design. It holds the model outputs constant during replay so the
+evaluation can isolate the effect of each policy edit. The selected policy has to improve an
+independent holdout without regressing a previously correct case before human approval.

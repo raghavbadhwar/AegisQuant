@@ -19,10 +19,13 @@ from aegis.harness.desk_contracts import (
     Digest,
     verify_desk_answer,
 )
+from aegis.harness.desk_policy import DeskPolicy, apply_desk_policy
 from aegis.harness.desk_provider import DeskModelProvider, DeskModelProviderError, DeskModelResponse
 
 Role = Literal["analyst", "reviewer"]
-Failure = Literal["provider_configuration", "provider_error", "invalid_model_output"]
+Failure = Literal[
+    "provider_configuration", "policy_configuration", "provider_error", "invalid_model_output"
+]
 RunStatus = Literal["reviewed", "abstained", "failed"]
 
 _PROTOCOL: Literal["aegis-desk-v1"] = "aegis-desk-v1"
@@ -75,6 +78,14 @@ class DeskAttempt(BaseModel):
         return self
 
 
+class DeskPolicyApplication(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    release_hash: Digest
+    policy: DeskPolicy
+    reviewed_proposal: DeskAnswer
+
+
 class DeskReceipt(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
@@ -90,6 +101,7 @@ class DeskReceipt(BaseModel):
     review: DeskReview | None = None
     attempts: Annotated[tuple[DeskAttempt, ...], Field(max_length=2)]
     error: Failure | None = None
+    policy_application: DeskPolicyApplication | None = None
     receipt_hash: Digest
 
     @model_validator(mode="after")
@@ -105,17 +117,30 @@ class DeskReceipt(BaseModel):
             raise ValueError("Model attempts are out of order.")
         if self.review is not None and roles != ("analyst", "reviewer"):
             raise ValueError("The receipt has no matching reviewer attempt.")
-        if self.review is not None and self.review.accepted != (self.status == "reviewed"):
+        policy_abstention = self.policy_application is not None and self.status == "abstained"
+        if self.policy_application is not None and (
+            self.review is None
+            or not self.review.accepted
+            or self.status == "failed"
+            or self.policy_application.reviewed_proposal.status != "answered"
+        ):
+            raise ValueError("A desk policy requires a valid, accepted proposal.")
+        if self.review is not None and self.review.accepted != (
+            self.status == "reviewed" or policy_abstention
+        ):
             raise ValueError("The reviewer decision does not match the terminal status.")
         failed = tuple(stage.error for stage in self.attempts if stage.status == "failed")
         expected = (self.error,) if self.error in {"provider_error", "invalid_model_output"} else ()
         if failed != expected or (failed and self.attempts[-1].status != "failed"):
             raise ValueError("Failure evidence does not match the terminal status.")
-        if self.error == "provider_configuration" and self.attempts:
+        if self.error in {"provider_configuration", "policy_configuration"} and self.attempts:
             raise ValueError("A configuration failure cannot have a model attempt.")
         if self.attempts and not self.eligible_source_ids:
             raise ValueError("A model attempt requires eligible sources.")
-        if self.receipt_hash != canonical_sha256(self.model_dump(exclude={"receipt_hash"})):
+        excluded = {"receipt_hash"}
+        if self.policy_application is None:
+            excluded.add("policy_application")
+        if self.receipt_hash != canonical_sha256(self.model_dump(exclude=excluded)):
             raise ValueError("Desk receipt hash does not match its content.")
         return self
 
@@ -128,6 +153,7 @@ def _record(
     *,
     review: DeskReview | None = None,
     error: Failure | None = None,
+    policy_application: DeskPolicyApplication | None = None,
 ) -> DeskReceipt:
     fields = {
         "schema_version": _PROTOCOL,
@@ -145,17 +171,24 @@ def _record(
         "attempts": tuple(attempts),
         "error": error,
     }
+    if policy_application is not None:
+        fields["policy_application"] = policy_application
     return DeskReceipt.model_validate(fields | {"receipt_hash": canonical_sha256(fields)})
 
 
 def failed_desk_receipt(
-    packet: DeskPacket, error: Literal["provider_configuration"]
+    packet: DeskPacket, error: Literal["provider_configuration", "policy_configuration"]
 ) -> DeskReceipt:
     """Record a safe configuration failure before a model was called."""
+    reason = (
+        "The selected research model is not configured."
+        if error == "provider_configuration"
+        else "The selected desk policy release is invalid for this evidence."
+    )
     return _record(
         packet,
         "failed",
-        DeskAnswer(status="abstained", reason="The selected research model is not configured."),
+        DeskAnswer(status="abstained", reason=reason),
         [],
         error=error,
     )
@@ -175,6 +208,14 @@ def verify_desk_receipt(receipt: DeskReceipt, packet: DeskPacket | None = None) 
     ):
         raise ValueError("The supplied evidence packet does not match this receipt.")
     verify_desk_answer(packet, receipt.answer)
+    if receipt.policy_application is not None:
+        application = receipt.policy_application
+        verify_desk_answer(packet, application.reviewed_proposal)
+        if (
+            apply_desk_policy(packet, application.reviewed_proposal, application.policy)
+            != receipt.answer
+        ):
+            raise ValueError("The recorded desk policy does not reproduce this answer.")
 
 
 def _invoke(
@@ -264,11 +305,22 @@ def run_configured_desk(packet: DeskPacket) -> DeskReceipt:
             reviewer = DeskModelProvider.from_env(settings)
     except DeskModelProviderError:
         return failed_desk_receipt(packet, "provider_configuration")
-    return run_desk(packet, analyst, reviewer=reviewer)
+    # Learning accepts desk receipts, so load the release after the receipt module is loaded.
+    from aegis.harness.desk_learning import configured_desk_policy
+
+    try:
+        policy = configured_desk_policy(packet.dataset_kind)
+    except (ValueError, OSError):
+        return failed_desk_receipt(packet, "policy_configuration")
+    return run_desk(packet, analyst, reviewer=reviewer, policy_release=policy)
 
 
 def run_desk(
-    packet: DeskPacket, provider: DeskProvider, *, reviewer: DeskProvider | None = None
+    packet: DeskPacket,
+    provider: DeskProvider,
+    *,
+    reviewer: DeskProvider | None = None,
+    policy_release: tuple[DeskPolicy, Digest] | None = None,
 ) -> DeskReceipt:
     """Send eligible excerpts to an explicit provider, without model switching or tool calls."""
     attempts: list[DeskAttempt] = []
@@ -322,4 +374,12 @@ def run_desk(
             attempts,
             review=decision,
         )
-    return _record(packet, "reviewed", answer, attempts, review=decision)
+    if policy_release is None:
+        return _record(packet, "reviewed", answer, attempts, review=decision)
+    policy, release_hash = policy_release
+    application = DeskPolicyApplication(
+        release_hash=release_hash, policy=policy, reviewed_proposal=answer
+    )
+    final = apply_desk_policy(packet, answer, policy)
+    status: RunStatus = "reviewed" if final.status == "answered" else "abstained"
+    return _record(packet, status, final, attempts, review=decision, policy_application=application)

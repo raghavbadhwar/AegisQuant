@@ -75,3 +75,6 @@ relevance and conflicting evidence.
 
 See the [upstream capability comparison](HARNESS_GAPS.md) for source-pinned gaps, and
 [remaining qualification](BLOCKERS.md) for real filing and independent model evidence.
+
+Use the receipt and evidence packet to feed [the policy learning loop](DESK_LEARNING.md)
+with an independently reviewed reference answer.

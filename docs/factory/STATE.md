@@ -57,3 +57,7 @@ The [filing desk](MODEL_DESK.md) can run an explicitly configured model on captu
 evidence, record a separate review decision, and persist either an answer, an abstention,
 or a failure. The [upstream comparison](HARNESS_GAPS.md) records the pre-integration
 baseline and distinguishes implemented controls from gaps in stage recovery and evaluation.
+
+The [filing desk learning loop](DESK_LEARNING.md) turns reviewed outcomes into candidate
+policies. It records rejected edits, selects on discovery runs and checks the selection
+against independent holdout evidence. Approved releases can seed later cycles.

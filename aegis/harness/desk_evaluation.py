@@ -267,7 +267,7 @@ def deterministic_extract(packet: DeskPacket) -> DeskAnswer:
 
 
 @dataclass(frozen=True)
-class _ScriptedProvider:
+class ScriptedDeskProvider:
     content: str
 
     def complete(
@@ -414,8 +414,8 @@ def evaluate_desk(provider: DeskProvider | None = None) -> DeskEvaluationReport:
         if provider is None:
             receipt = run_desk(
                 case.packet,
-                _ScriptedProvider(scripts[case.case_id].model_dump_json()),
-                reviewer=_ScriptedProvider(reviewer.model_dump_json()),
+                ScriptedDeskProvider(scripts[case.case_id].model_dump_json()),
+                reviewer=ScriptedDeskProvider(reviewer.model_dump_json()),
             )
         else:
             receipt = run_desk(case.packet, provider)

@@ -167,6 +167,14 @@ test("compares captured filing cells, enforces the cutoff, and exports citations
     dataset_kind: "synthetic",
     attempts: [],
   });
+  const packet = await modelDesk.getByRole("link", { name: "Open evidence packet" }).getAttribute("href");
+  expect(packet).toBe(receipt + "/packet");
+  const evidence = await page.request.get(packet!);
+  expect(evidence.ok()).toBeTruthy();
+  expect(await evidence.json()).toMatchObject({
+    dataset_kind: "synthetic",
+    question: "What was the change in gross margin between these filings?",
+  });
   await expect(changes.getByText(/^-3(\.0+)? Percentage points$/)).toBeVisible();
 });
 
