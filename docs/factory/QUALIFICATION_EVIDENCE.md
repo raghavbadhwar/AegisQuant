@@ -200,3 +200,24 @@ mypy and 444 isolated application tests. C21 validates native free usage and
 requires stored transport provenance to match role, exact model identity and
 reported token counts. It preserves the legacy receipt format. Patch SHA-256
 `4252d8b837935c6a4c481409a2a63dafc146b67c43de7f5fda49afb795ea8817`.
+
+### Shipped compact prompts and native comparator
+
+At `8517bfffc071c8ce973617f73413597ddafd0257`, the compact route matched three
+of the four frozen Apple references. It completed every case. Full quote matched
+one reference and timed out on the other three. Deterministic extraction matched
+two. An independent reviewer reproduced all eight application receipt bindings
+and all four TradingAgents native request hashes. Native TradingAgents timed out
+on its first request in all four cases, with no committed filing tool call,
+terminal answer or final usage event. The native receipt is operational evidence
+from one adapted route on a shared local server.
+[Frozen route and scoring receipts](evidence/apple-q3-deployed-comparison/)
+
+The compact reviewer accepted general net receivables excerpts on a question
+about trade receivables. An experimental reviewer prompt retained the same
+analyst outputs and corrected two other scope failures in four development
+packets from Caterpillar and NVIDIA. It still accepted the Apple trade finding.
+The two new issuers use agent-normalized indexed SEC text with independent
+agent finance review. Official archive bytes, human labels, and a prospective
+holdout remain open. The experimental prompt remains unpromoted.
+[Probe and finance review](evidence/reviewer-scope-probe/)

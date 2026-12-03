@@ -1,0 +1,28 @@
+{
+  "question": "What H20 charge did NVIDIA report as incurred in fiscal Q1 2026, and how was it split between inventory and purchase obligations?",
+  "as_of": "2025-05-29T00:00:00Z",
+  "dataset_kind": "user_provided",
+  "evidence": [
+    {
+      "source_id": "nvda-8k-h20-forecast",
+      "available_at": "2025-04-16T00:00:00Z",
+      "text": "In its April 15, 2025 Form 8-K, NVIDIA estimated that fiscal Q1 2026 H20-related charges could reach about USD 5.5 billion.",
+      "content_hash": "3f7d4c7e33b8d7646d36f312bcc0301e87ecee92db8f076fd5fd895e489d5630",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581025000082/nvda-20250409.htm"
+    },
+    {
+      "source_id": "nvda-10q-h20-incurred",
+      "available_at": "2025-05-29T00:00:00Z",
+      "text": "NVIDIA reported an incurred fiscal Q1 2026 H20 excess inventory and purchase obligations charge of approximately USD 4.5 billion.",
+      "content_hash": "b32284add18d64a5f44dd7618d5bb974639bdf835583d151b8441490a037d4c3",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581025000116/nvda-20250427.htm"
+    },
+    {
+      "source_id": "nvda-10q-h20-components",
+      "available_at": "2025-05-29T00:00:00Z",
+      "text": "The H20 charge included approximately USD 1.9 billion for product inventory and USD 2.6 billion for excess inventory purchase obligations.",
+      "content_hash": "b3ce89e3f0e769f93850c4b0bf785a6599527d25cb764cb2ddd8be65663bcece",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581025000116/nvda-20250427.htm"
+    }
+  ]
+}

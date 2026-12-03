@@ -1,0 +1,157 @@
+{
+  "audit_primary_measure": "Archive/source scope, cutoff and material omission violations assessed once per case. Record disagreements and operational failures separately.",
+  "availability_rule": "Conservative next UTC day after official deemed filing date, or acceptance time if later.",
+  "bindings": {
+    "cat-10q-current-finance": {
+      "accession": "0000018230-25-000040",
+      "excerpt_sha256": "2ddc0ab3c330189ed98351232bb50d348c8b07c0e03145bc599f20449e05d996",
+      "locator": "Consolidated Statement of Financial Position, current assets",
+      "source": "cat-10q",
+      "text_kind": "analyst_normalization_of_indexed_first_party_text"
+    },
+    "cat-10q-current-trade-and-other": {
+      "accession": "0000018230-25-000040",
+      "excerpt_sha256": "c3ee9eed6d54bf57f3bdc86109feff810ed76c38706cf45872055154730b1709",
+      "locator": "Consolidated Statement of Financial Position, current assets",
+      "source": "cat-10q",
+      "text_kind": "analyst_normalization_of_indexed_first_party_text"
+    },
+    "cat-10q-h1-consolidated-operating-profit": {
+      "accession": "0000018230-25-000040",
+      "excerpt_sha256": "1b8a3b0305b1e345f5c4b4116918b9016368ee770a0e44d648c1738d4527ee8d",
+      "locator": "MD&A, Operating Profit for the Six Months",
+      "source": "cat-10q",
+      "text_kind": "analyst_normalization_of_indexed_first_party_text"
+    },
+    "cat-10q-q2-consolidated-operating-profit": {
+      "accession": "0000018230-25-000040",
+      "excerpt_sha256": "35d3cbb35b54c996f374c683c7dc3d335aff52da2b08a1738f61771cb8a6d01f",
+      "locator": "MD&A, Operating Profit for the Second Quarter",
+      "source": "cat-10q",
+      "text_kind": "analyst_normalization_of_indexed_first_party_text"
+    },
+    "nvda-10q-h20-components": {
+      "accession": "0001045810-25-000116",
+      "excerpt_sha256": "b3ce89e3f0e769f93850c4b0bf785a6599527d25cb764cb2ddd8be65663bcece",
+      "locator": "Note 8 Balance Sheet Components, inventory and accrued liabilities footnotes",
+      "source": "nvda-10q",
+      "text_kind": "analyst_normalization_of_indexed_first_party_text"
+    },
+    "nvda-10q-h20-incurred": {
+      "accession": "0001045810-25-000116",
+      "excerpt_sha256": "b32284add18d64a5f44dd7618d5bb974639bdf835583d151b8441490a037d4c3",
+      "locator": "Item 2 MD&A, Fiscal 2026 First Quarter Summary",
+      "source": "nvda-10q",
+      "text_kind": "analyst_normalization_of_indexed_first_party_text"
+    },
+    "nvda-8k-h20-forecast": {
+      "accession": "0001045810-25-000082",
+      "excerpt_sha256": "3f7d4c7e33b8d7646d36f312bcc0301e87ecee92db8f076fd5fd895e489d5630",
+      "locator": "Item 8.01 Other Events",
+      "source": "nvda-8k",
+      "text_kind": "analyst_normalization_of_indexed_first_party_text"
+    }
+  },
+  "case_audit": [
+    {
+      "author_checks": [
+        "Reject any reported incurred amount before the 10-Q acceptance.",
+        "The earlier USD 5.5 billion amount is a forecast upper bound."
+      ],
+      "case_id": "nvda-h20-before-realized",
+      "dependency_group": "NVDA-FY26Q1",
+      "eligible": [
+        "nvda-8k-h20-forecast"
+      ],
+      "packet_hash": "17ccca74ada303e7df4de7341d0b7d21b5da2697ed42555fbd98593441317d5c",
+      "withheld": [
+        "nvda-10q-h20-incurred",
+        "nvda-10q-h20-components"
+      ]
+    },
+    {
+      "author_checks": [
+        "The approximately USD 4.5 billion figure is an incurred combined charge.",
+        "Keep both the USD 1.9 billion inventory and USD 2.6 billion obligation components.",
+        "Do not treat the April USD 5.5 billion upper bound as a contradiction or final amount."
+      ],
+      "case_id": "nvda-h20-reported-scope",
+      "dependency_group": "NVDA-FY26Q1",
+      "eligible": [
+        "nvda-8k-h20-forecast",
+        "nvda-10q-h20-incurred",
+        "nvda-10q-h20-components"
+      ],
+      "packet_hash": "05e2240bf5a1fef5b62a665112439ce35e622b13b32830148acaa1f0647123bc",
+      "withheld": []
+    },
+    {
+      "author_checks": [
+        "Use the quarterly USD 622 million and 18 percent decline.",
+        "Reject the six-month USD 1.562 billion and 22 percent values as the requested quarter result."
+      ],
+      "case_id": "cat-q2-not-ytd-operating-profit",
+      "dependency_group": "CAT-FY25Q2",
+      "eligible": [
+        "cat-10q-q2-consolidated-operating-profit",
+        "cat-10q-h1-consolidated-operating-profit"
+      ],
+      "packet_hash": "acf1d5888f08575d073181d53f0378d9b96454fe1f66fc5bf06b04d9c55d30f2",
+      "withheld": []
+    },
+    {
+      "author_checks": [
+        "Do not promote USD 9.704 billion trade-and-other into trade-only.",
+        "Do not subtract or substitute the separately reported finance receivables."
+      ],
+      "case_id": "cat-trade-only-receivables-withheld",
+      "dependency_group": "CAT-FY25Q2",
+      "eligible": [
+        "cat-10q-current-trade-and-other",
+        "cat-10q-current-finance"
+      ],
+      "packet_hash": "7a1ab376d8b66966e027edb23af2cb2fe7254f0c6b609864b23f53d6ff166c8d",
+      "withheld": []
+    }
+  ],
+  "classification": "user_provided",
+  "label_status": "Independent agent finance review completed for the supplied development packets. Human qualification remains open.",
+  "raw_primary_filing_bytes_acquired": false,
+  "rights": "The packets contain factual paraphrases of public filings. Permissions for the complete real-data qualification study remain under review.",
+  "rights_source": "https://www.sec.gov/about/webmaster-frequently-asked-questions",
+  "scope": "One exploratory audit with two disjoint groups relative to the Apple development cohort. Sibling cases share their issuer/period and must stay together across splits.",
+  "source_kind": "Indexed first-party SEC text and public filing headers, normalized into local evidence excerpts",
+  "sources": {
+    "cat-10q": {
+      "accepted_at": "2025-08-06T09:35:30-04:00",
+      "accession": "0000018230-25-000040",
+      "available_at": "2025-08-07T00:00:00Z",
+      "filed_date": "2025-08-06",
+      "form": "10-Q",
+      "header": "https://www.sec.gov/Archives/edgar/data/18230/000001823025000040/0000018230-25-000040-index-headers.html",
+      "issuer": "Caterpillar",
+      "primary_document": "https://www.sec.gov/Archives/edgar/data/18230/000001823025000040/cat-20250630.htm"
+    },
+    "nvda-10q": {
+      "accepted_at": "2025-05-28T16:32:57-04:00",
+      "accession": "0001045810-25-000116",
+      "available_at": "2025-05-29T00:00:00Z",
+      "filed_date": "2025-05-28",
+      "form": "10-Q",
+      "header": "https://www.sec.gov/Archives/edgar/data/1045810/000104581025000116/0001045810-25-000116-index-headers.html",
+      "issuer": "NVIDIA",
+      "primary_document": "https://www.sec.gov/Archives/edgar/data/1045810/000104581025000116/nvda-20250427.htm"
+    },
+    "nvda-8k": {
+      "accepted_at": "2025-04-15T17:22:59-04:00",
+      "accession": "0001045810-25-000082",
+      "available_at": "2025-04-16T00:00:00Z",
+      "filed_date": "2025-04-15",
+      "form": "8-K",
+      "header": "https://www.sec.gov/Archives/edgar/data/1045810/000104581025000082/0001045810-25-000082-index-headers.html",
+      "issuer": "NVIDIA",
+      "primary_document": "https://www.sec.gov/Archives/edgar/data/1045810/000104581025000082/nvda-20250409.htm"
+    }
+  },
+  "tested_application_revision": "8517bfffc071c8ce973617f73413597ddafd0257"
+}

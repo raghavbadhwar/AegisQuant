@@ -55,3 +55,5 @@ and [remaining dependencies](BLOCKERS.md).
 The [qualification evidence log](QUALIFICATION_EVIDENCE.md) tracks executed studies and
 factory receipts. Its initial Apple data are exploratory. The campaign still requires
 independently labeled real holdouts, prospective outcomes and authorized deployment.
+Use the [draft study protocol](STUDY_PROTOCOL.md) to freeze the benchmark and pilot with
+the independent reviewers before candidate selection and observation.
