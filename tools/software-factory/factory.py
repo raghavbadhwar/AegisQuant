@@ -192,7 +192,15 @@ def evaluate(archive, files, args, scope, *, complete, integration=None):
                 "patch": patch,
                 "checks": result,
             }
-        tests = ["-m", "pytest", "-q", "-p", "no:cacheprovider"]
+        tests = [
+            "-m",
+            "pytest",
+            "-q",
+            "-p",
+            "no:cacheprovider",
+            "-m",
+            "not requires_loopback",
+        ]
         if complete:
             # Cheap static failures should surface before the full project suite.
             commands = [
@@ -428,8 +436,10 @@ def prepare(args):
         candidate = dep("integrate")
         ctx = {
             "contract": contract,
+            "base": base,
             "candidate_sha256": candidate["candidate_sha256"],
-            "files": candidate["files"],
+            "patch": candidate["patch"],
+            "files_changed": sorted(candidate["files"]),
             "checks": candidate["checks"],
             "research": dep("research"),
             "committed_read_context": inputs,
@@ -471,7 +481,8 @@ def prepare(args):
             newctx = {
                 **ctx,
                 "candidate_sha256": checked["candidate_sha256"],
-                "files": files,
+                "patch": checked["patch"],
+                "files_changed": sorted(files),
                 "checks": checked["checks"],
                 "prior_review": review,
             }

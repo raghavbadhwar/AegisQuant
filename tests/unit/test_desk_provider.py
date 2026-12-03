@@ -221,6 +221,7 @@ def test_total_timeout_and_response_byte_limit_cover_streaming(
     assert capture.value.code == error_code
 
 
+@pytest.mark.requires_loopback
 def test_loopback_transport_ignores_external_proxy(monkeypatch: pytest.MonkeyPatch) -> None:
     received: list[tuple[str, dict[str, object]]] = []
     body = _reply(httpx.Request("POST", "http://localhost")).content

@@ -140,6 +140,7 @@ def test_cli_records_configuration_failure_without_sensitive_details(
     assert json.loads(capsys.readouterr().out)["error"] == "provider_configuration"
 
 
+@pytest.mark.requires_loopback
 def test_cli_runs_two_configured_models_through_loopback_http(
     tmp_path: Path, packet: DeskPacket, monkeypatch: pytest.MonkeyPatch
 ) -> None:

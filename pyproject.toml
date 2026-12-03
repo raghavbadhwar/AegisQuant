@@ -59,6 +59,7 @@ allow-direct-references = true
 packages = ["aegis", "apps"]
 
 [tool.pytest.ini_options]
+markers = ["requires_loopback: integration tests that bind a real loopback TCP socket"]
 addopts = "-ra --strict-config --strict-markers"
 testpaths = ["tests"]
 
