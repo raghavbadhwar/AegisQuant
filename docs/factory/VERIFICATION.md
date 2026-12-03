@@ -70,3 +70,24 @@ research replay endpoint. The terminal now runs the sealed replay through the ex
 CLI in a child process. A regression test fails if the replay socket guard runs in the
 HTTP process. The 20 focused application and boundary checks and all five Chromium
 journeys passed with the isolated replay.
+
+## Evidence desk and policy learning
+
+Application commit `a7bfaf4605f15d55fac12490352c4adc23367834` passed 361 application
+tests, all five Chromium journeys, the offline locked setup and Cloud smoke checks,
+Ruff, mypy, and the production terminal build. The archive interruption test emitted
+one Python fork deprecation warning. Two replays with fresh ledgers produced
+byte-identical JSON with SHA-256
+`68ba144428340f42d6c2e20c59d80ea80157e5b6f9c394a4ebc4b3883ecbebcc`.
+
+- `.venv/bin/python -m aegis.harness.desk_evaluation --scores-only` tested six synthetic
+  cases. The deterministic extraction baseline matched all six reference answers. The
+  deliberately flawed scripted route matched three, and the quote verifier caught two
+  invalid proposals. This score receipt has SHA-256
+  `285eaca5e2680547cb1207e35b0ce0543b7aff6aae8495a286bb1da56f2ea938`.
+- `.venv/bin/python -m aegis.harness.desk_learning_demo` ran two generations. Each went
+  from two to three correct cases on its distinct three-case synthetic holdout. The second
+  retained the first generation's scoped conflict control and added missing exact citations.
+- A loopback HTTP test exercised both model roles through the provider adapter. It used
+  scripted responses. Real model performance on independently reviewed archived filings
+  remains unmeasured.
