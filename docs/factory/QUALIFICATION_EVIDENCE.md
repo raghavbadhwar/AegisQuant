@@ -335,3 +335,14 @@ the next reviewer request. The reviewer timed out and the terminal later
 returned the same explicit failed receipt with the model server stopped. The
 trial used synthetic source filings and earns no additional rubric points.
 [Rejected and approved reviews, trial and exact receipts](evidence/terminal-desk-recovery/)
+
+
+### Browser recovery and first-party filing verification
+
+C28 connects new browser operations to durable API recovery and retains legacy
+draft identity. An independent reviewer approved the exact source patch and all
+eight Chromium journeys passed. An independent byte and cell audit confirmed
+both original Apple documents from the official complete submissions. The two
+issuer captures and matched synthetic free-route probes advance qualification
+without satisfying another full rubric row. The score remains **15/100**.
+[Recovery, SEC evidence and route receipts](evidence/dec-03-recovery/)

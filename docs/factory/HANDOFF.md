@@ -28,6 +28,17 @@ market and production awards for corresponding evidence.
 
 ## Published checkpoint
 
+The incoming PR head was `29406983a97c6fc02c4e19a5f8b47358bbbc0bf4`.
+Both the [push run](https://github.com/raghavbadhwar/AegisQuant/actions/runs/47075805372)
+and the [PR run](https://github.com/raghavbadhwar/AegisQuant/actions/runs/47075817863)
+passed on that SHA. C28 adds explicit browser retry, legacy operation preservation
+and receipt lookup after reload. Reopen the same filing comparison in the same
+tab to recover the draft. The published evidence records the approved patch,
+sealed acceptance, first-party SEC captures and matched synthetic model probes.
+[Current evidence](evidence/dec-03-recovery/)
+
+### Earlier checkpoints
+
 Commit `46b95f7d575fd0eab07d543d6854299df8f98aa7` fixes paired evaluation
 credit for required corroboration. A candidate now has to quote the complete
 reference passage from the correct source on the matching finding. Independent
@@ -42,8 +53,7 @@ workspace restore. Independent re-review verified that the repaired journal
 rejects both ineligible saved evidence and a final approval that contradicts
 the recorded reviewer. A pinned local Qwen trial resumed at the reviewer.
 The reviewer timed out, and a later offline retry reproduced the failed
-receipt byte for byte. The browser still uses the legacy request flow.
-[Review, exact factory receipt and live trial](evidence/terminal-desk-recovery/) · [API and restore commands](../../apps/terminal/README.md#recover-a-filing-desk-operation)
+receipt byte for byte. [Review, exact factory receipt and live trial](evidence/terminal-desk-recovery/) · [API and restore commands](../../apps/terminal/README.md#recover-a-filing-desk-operation)
 
 The terminal adapts Vibe-Trading's prompt, plan, saved review and cost
 comparison workflows. The harness applies Harness²'s replay and evaluation
@@ -63,10 +73,10 @@ became eligible after those quarters.
 
 1. Start from the draft PR branch. Read `AGENTS.md`, the frozen rubric and
    the evidence log. Confirm the exact remote commit before editing.
-2. Wire the browser to the C26 API's opt-in recovery. Preserve the mode of
-   older drafts and keep the same operation ID across interruption and reload.
-   Verify response loss, restore, final receipt lookup and explicit restart
-   in the normal browser workflow.
+2. C28 verifies response loss and final receipt lookup against the API and
+   explicit restart against an injected conflict. Exercise the combined browser
+   and quiesced restore across a server restart and bind source-tool receipts
+   to the restored operation.
 3. Capture original filings using authorized access. Freeze issuer-disjoint
    packets and independent labels before tuning or evaluation. Run the
    deterministic baseline, incumbent, challenger and native comparator on
@@ -90,8 +100,8 @@ bytes. Push reviewed work to draft PR #2.
 
 | Dependency | Current status | Evidence needed |
 |---|---|---|
-| Free inference | The running Cloud instance has no OpenCode or OpenRouter bindings under either the application names or the saved lowercase names. Cloud reports a newer published configuration. | Use a task with the bindings attached, verify presence without printing any secret, and run the approved named free routes. |
-| Original SEC filings | This Cloud policy denied the SEC archive and submissions hosts. Development packets use fixtures or mirrored evidence. | Authorized original bytes, acceptance metadata, and source rights for each selected case and provider. |
+| Free inference | Both saved OpenCode and both saved OpenRouter bindings were present. The synthetic pair checks recorded DeepSeek timeouts and Nemotron budget failures. | Resolve the named route failures without relaxing the free-only or evidence gates. Run the agreed real packets after clearance and freeze. |
+| Original SEC filings | Both SEC hosts were reachable. Two Apple complete submissions independently confirmed the earlier mirror bytes. The ingestion ledger currently binds delivered HTML. | Bind true original primary bytes to operational packets, qualify corrections and refresh, and record retention and provider disclosure rights for the new holdout. |
 | Market, corporate actions and execution | Frozen fixtures cover paper mechanics. IEX historical access was denied in this Cloud task. | An allowed, rights-cleared dataset covering the rubric and prospective or out-of-sample measurements. |
 | Independent labels and analyst pilot | The protocol exists and exploratory cases have specialist review. | Independent labels with adjudication, five consented matched workflows, repeat use and objective outcomes. |
 | Hosted pilot | The verified terminal runs in a local single-user workspace. | Authorized host, authenticated identity, TLS, independent tenant-isolation checks and an operator. |

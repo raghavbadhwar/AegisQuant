@@ -1,0 +1,15 @@
+{
+  "ticket": "C28-browser-filing-recovery",
+  "base": "29406983a97c6fc02c4e19a5f8b47358bbbc0bf4",
+  "source_patch_sha256": "181e32cc63d70b2344f23a7de478c72c94c1a836df7c388cb9db9525efdfb1b2",
+  "source_file_sha256": "12847d17b34edce293de571d4293795f7d8cd62f8f4acfdfb165aee972d4f73c",
+  "sealed_acceptance_file_sha256": "ea7c7422719051a2b8f10e7a58a1995b5c4d5955a464bfae818c109b076e9f59",
+  "builder": "builder",
+  "acceptance_author": "acceptance",
+  "reviewer": "review",
+  "approval": "approved",
+  "blocking_findings": [],
+  "sealed_base": {"expected_failures": 3},
+  "candidate": {"production_build": "passed", "chromium_journeys_passed": 8},
+  "scope": "Same tab and exact filing comparison after reload. Response loss and legacy retry use real API and synthetic filings. Conflict uses a simulated 409. Backup and restore are covered by existing backend acceptance."
+}

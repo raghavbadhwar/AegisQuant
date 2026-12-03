@@ -1,4 +1,4 @@
-import {useEffect, useState} from 'react'
+import {useEffect, useRef, useState} from 'react'
 import type {FormEvent} from 'react'
 import {request, title} from './api'
 import {Status, Table} from './components'
@@ -22,22 +22,43 @@ type ReviewReceipt = {
   }[]
 }
 
-type Draft = {question: string; operationId: string; receiptHash: string | null}
+type Draft = {
+  question: string
+  operationId: string
+  receiptHash: string | null
+  resumable: boolean
+  submitted: boolean
+}
 const defaultQuestion = 'What was the change in gross margin between these filings?'
 
+function newDraft(question = defaultQuestion): Draft {
+  return {question, operationId: crypto.randomUUID(), receiptHash: null, resumable: true, submitted: false}
+}
+
 function loadDraft(key: string): Draft {
-  const stored = sessionStorage.getItem(key)
-  if (stored) {
-    try {
-      const value = JSON.parse(stored) as Partial<Draft>
-      if (typeof value.question === 'string' && typeof value.operationId === 'string') {
-        return {...value, question: value.question, operationId: value.operationId, receiptHash: value.receiptHash ?? null}
+  try {
+    const value = JSON.parse(sessionStorage.getItem(key) ?? 'null') as Partial<Draft> | null
+    if (typeof value?.question === 'string' && typeof value.operationId === 'string') {
+      const receiptHash = typeof value.receiptHash === 'string' ? value.receiptHash : null
+      // Older drafts may already have reached the legacy API using this ID.
+      return {
+        question: value.question,
+        operationId: value.operationId,
+        receiptHash,
+        resumable: value.resumable === true,
+        submitted: Boolean(receiptHash) || value.submitted !== false,
       }
-    } catch {
-      sessionStorage.removeItem(key)
     }
+  } catch {
+    // An unreadable draft cannot be recovered.
   }
-  return {question: defaultQuestion, operationId: crypto.randomUUID(), receiptHash: null}
+  return newDraft()
+}
+
+async function openReceipt(hash: string, signal: AbortSignal): Promise<ReviewReceipt> {
+  const result = await request<ReviewReceipt>('filings/desk/' + encodeURIComponent(hash), {signal})
+  if (result.receipt_hash !== hash) throw new Error('The saved filing review receipt did not match its ID.')
+  return result
 }
 
 export function FilingDesk({query}: {query: string}) {
@@ -45,52 +66,92 @@ export function FilingDesk({query}: {query: string}) {
   const [draft, setDraft] = useState(() => loadDraft(key))
   const [receipt, setReceipt] = useState<ReviewReceipt | null>(null)
   const [error, setError] = useState('')
-  const [busy, setBusy] = useState(false)
+  const [busy, setBusy] = useState(Boolean(draft.receiptHash))
+  const pending = useRef<AbortController | null>(null)
+  const savedOnMount = useRef(draft.receiptHash)
 
   function saveDraft(next: Draft) {
+    try {
+      sessionStorage.setItem(key, JSON.stringify(next))
+    } catch {
+      throw new Error('The browser could not save this draft. Enable session storage and try again.')
+    }
     setDraft(next)
-    sessionStorage.setItem(key, JSON.stringify(next))
   }
 
-  function editQuestion(question: string) {
-    setError('')
-    setReceipt(null)
-    saveDraft({question, operationId: crypto.randomUUID(), receiptHash: null})
+  function startDraft(next: Draft) {
+    try {
+      saveDraft(next)
+      setError('')
+      setReceipt(null)
+    } catch (problem) {
+      setError((problem as Error).message)
+    }
   }
 
   useEffect(() => {
-    const saved = draft.receiptHash
-    if (!saved) return
-    let active = true
-    setBusy(true)
-    void request<ReviewReceipt>('filings/desk/' + encodeURIComponent(saved))
-      .then(result => {if (active) setReceipt(result)})
-      .catch(problem => {if (active) setError(problem.message)})
-      .finally(() => {if (active) setBusy(false)})
-    return () => {active = false}
+    const saved = savedOnMount.current
+    if (saved) {
+      const controller = new AbortController()
+      pending.current = controller
+      void openReceipt(saved, controller.signal)
+        .then(result => {if (!controller.signal.aborted) setReceipt(result)})
+        .catch(problem => {
+          if (!controller.signal.aborted) setError(receiptLookupError(problem))
+        })
+        .finally(() => {
+          if (!controller.signal.aborted) {
+            pending.current = null
+            setBusy(false)
+          }
+        })
+    }
+    return () => pending.current?.abort()
   }, [])
 
   async function review(event: FormEvent) {
     event.preventDefault()
+    if (pending.current || receipt) return
+    const controller = new AbortController()
+    pending.current = controller
     setError('')
     setBusy(true)
-    saveDraft(draft)
     try {
+      if (draft.receiptHash) {
+        const result = await openReceipt(draft.receiptHash, controller.signal)
+        if (!controller.signal.aborted) setReceipt(result)
+        return
+      }
+      const submitted = {...draft, submitted: true}
+      saveDraft(submitted)
       const inputs = Object.fromEntries(new URLSearchParams(query))
       const result = await request<ReviewReceipt>('filings/desk', {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({...inputs, question: draft.question, operation_id: draft.operationId}),
+        signal: controller.signal,
+        body: JSON.stringify({
+          ...inputs,
+          question: submitted.question,
+          operation_id: submitted.operationId,
+          ...(submitted.resumable ? {resumable: true} : {}),
+        }),
       })
-      setReceipt(result)
-      saveDraft({...draft, receiptHash: result.receipt_hash})
+      if (!controller.signal.aborted) {
+        saveDraft({...submitted, receiptHash: result.receipt_hash})
+        setReceipt(result)
+      }
     } catch (problem) {
-      const message = (problem as Error).message
-      setError(message.startsWith('Could not reach the terminal')
-        ? 'Could not reach the terminal. Submit again to recover the same review.'
-        : message)
+      if (!controller.signal.aborted) {
+        const message = (problem as Error).message
+        setError(draft.receiptHash ? receiptLookupError(problem) : message.startsWith('Could not reach the terminal')
+          ? 'Could not reach the terminal. Resume the same model review to retry.'
+          : message)
+      }
     } finally {
-      setBusy(false)
+      if (!controller.signal.aborted) {
+        pending.current = null
+        setBusy(false)
+      }
     }
   }
 
@@ -99,11 +160,13 @@ export function FilingDesk({query}: {query: string}) {
     <p className="muted">The configured provider receives your question and eligible filing excerpts.</p>
     <form onSubmit={review}>
       <label>Filing research question
-        <input value={draft.question} required maxLength={600} disabled={busy} onChange={event => editQuestion(event.target.value)}/>
+        <input value={draft.question} required maxLength={600} disabled={busy || draft.submitted} onChange={event => startDraft({...draft, question: event.target.value})}/>
       </label>
       <div className="toolbar">
-        <button type="submit" disabled={busy || !draft.question.trim() || Boolean(receipt)}>Run model review</button>
-        {receipt && <button type="button" onClick={() => editQuestion(draft.question)}>Start another review</button>}
+        <button type="submit" disabled={busy || !draft.question.trim() || Boolean(receipt)}>
+          {draft.receiptHash ? 'Open saved review' : draft.submitted ? 'Resume model review' : 'Run model review'}
+        </button>
+        {draft.submitted && <button type="button" disabled={busy} onClick={() => startDraft(newDraft(draft.question))}>Start another review</button>}
       </div>
     </form>
     <Status text={busy ? 'Opening the filing review…' : undefined} error={error}/>
@@ -131,4 +194,11 @@ export function FilingDesk({query}: {query: string}) {
       </div>
     </div>}
   </section>
+}
+
+function receiptLookupError(problem: unknown): string {
+  const message = (problem as Error).message
+  return message.startsWith('Could not reach the terminal')
+    ? 'Could not reach the terminal. Open the saved review to retry.'
+    : message
 }
