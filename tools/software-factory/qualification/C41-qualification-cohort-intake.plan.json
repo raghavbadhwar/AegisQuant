@@ -1,0 +1,81 @@
+{
+  "ticket": "C41-qualification-cohort-intake",
+  "base": "3a6f2d78dfc10bc26ba4cd5f0f9d3a5a0d46c0f9",
+  "contract": "qualification-cohort-intake.md",
+  "sources": "sources.json",
+  "public_question": "How can a custodian verify issuer, accession and reporting-window disjointness without exposing filing details?",
+  "reads": [
+    {
+      "path": "docs/factory/STUDY_PROTOCOL.md",
+      "start": 1,
+      "end": 62
+    },
+    {
+      "path": "aegis/contracts/artifacts.py",
+      "start": 20,
+      "end": 47
+    }
+  ],
+  "tasks": [
+    {
+      "id": "evidence",
+      "role": "research",
+      "depends_on": [],
+      "max_attempts": 2,
+      "reuse_source_ids": [
+        "harness2-replay-eval"
+      ],
+      "reuse_reason": "Reuse the frozen study protocol and pinned SEC acceptance references. No primary holdout materials are needed for the mechanical intake check."
+    },
+    {
+      "id": "implementation",
+      "role": "build",
+      "depends_on": [],
+      "max_attempts": 2,
+      "owns": [
+        "aegis/harness/desk_cohort_intake.py"
+      ],
+      "goal": "Implement the acceptance contract."
+    },
+    {
+      "id": "acceptance",
+      "role": "test",
+      "depends_on": [],
+      "max_attempts": 2,
+      "owns": [
+        "tests/acceptance/test_desk_cohort_intake.py"
+      ],
+      "goal": "Independently exercise the acceptance contract."
+    },
+    {
+      "id": "integration",
+      "role": "integrate",
+      "depends_on": [
+        "evidence",
+        "implementation",
+        "acceptance"
+      ],
+      "max_attempts": 2
+    },
+    {
+      "id": "examination",
+      "role": "review",
+      "depends_on": [
+        "integration",
+        "evidence"
+      ],
+      "max_attempts": 2
+    },
+    {
+      "id": "handoff",
+      "role": "release",
+      "depends_on": [
+        "examination",
+        "integration",
+        "acceptance",
+        "evidence"
+      ],
+      "max_attempts": 2
+    }
+  ]
+}

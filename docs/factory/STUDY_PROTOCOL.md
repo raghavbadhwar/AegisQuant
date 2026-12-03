@@ -19,6 +19,16 @@ amendment. Use the published development evidence to check CIK, accession,
 and period overlap. The cutoff is checked separately from the reporting period.
 The September 2025 intake remains excluded.
 
+Before opening labels, run the offline cohort intake check on the two
+custodian-approved metadata manifests. Independently pin both files and
+retain the aggregate report after checking issuer, accession and inclusive
+window separation. For separately reserved improvement holdouts, include
+all earlier cohorts in the exclusion manifest. The input rows must
+represent the complete comparison windows. Eligibility and rights checks
+still use the acquisition record. The example covers one excluded issuer
+and two fabricated candidate windows.
+[Offline intake check](evidence/filing-cohort-intake/)
+
 The acquisition record needs an authorized EDGAR contact and distinct
 permissions for internal retention, publication, and disclosure to each
 route. Seal the custody register and publish its approved digest and aggregate

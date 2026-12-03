@@ -436,3 +436,15 @@ The two-case paired report records all six attempts on the unchanged
 packets. The preexisting C38 and C39 reports replayed byte for byte.
 This synthetic comparison adds no qualification points.
 [Paired comparison and capture records](evidence/native-retry-accounting/)
+
+
+### Offline disjointness check for filing intake
+
+C41 pins exact development and candidate metadata before screening for
+shared issuer CIKs, shared accessions and overlapping reporting windows.
+Its aggregate report demonstrated a closed-date conflict against the
+published Solésence development receipt without exposing any candidate
+identifiers. The candidate windows are fabricated. Custodian approvals,
+independent labels and prospective outcomes are still pending, and the
+score stays 45/100.
+[Reproducible intake evidence](evidence/filing-cohort-intake/)

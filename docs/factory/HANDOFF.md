@@ -165,6 +165,17 @@ same two packets, while C38 and C39 reports reproduce byte for byte.
 The frozen score remains 45/100.
 [Paired reports and independent capture approval](evidence/native-retry-accounting/)
 
+## C41 offline cohort intake
+
+The custodian can now compare two approved, exact metadata manifests for
+shared issuer CIKs, accessions and any overlap of complete reporting windows.
+The aggregate report records both file digests. A fabricated September 30
+window reproduces the boundary conflict against the published Solésence
+development receipt. No new holdout was frozen or scored. The next study
+step needs the complete approved development register and a custodian
+authorized to screen candidate metadata.
+[Intake evidence](evidence/filing-cohort-intake/)
+
 ## Continue the campaign
 
 1. Start from the draft PR branch. Read `AGENTS.md`, the frozen rubric and
