@@ -1,0 +1,14 @@
+[
+  {
+    "id": "openrouter-free",
+    "url": "https://openrouter.ai/collections/free-models",
+    "text": "Free variants, whose IDs end in :free, do not require a credit purchase.",
+    "checked": "2026-12-03"
+  },
+  {
+    "id": "openrouter-routing",
+    "url": "https://openrouter.ai/blog/insights/model-routing/",
+    "text": "max_price: Cap the per-token price you’ll accept. require_parameters: Only use providers supporting your request params.",
+    "checked": "2026-12-03"
+  }
+]
