@@ -45,3 +45,22 @@ The Vibe-Trading-inspired workspace was verified at application commit
   `776c1e15eab4acdaa5fa520160b16ac6d3ed998b64199bbb0bc012a6481225f8`.
 
 The workspace acceptance cases use synthetic fixture data.
+
+## Research workspace review and refinement
+
+The Python integration at `c0b3ca641b6bce9d46ece0158e6776af8067151a` passed all
+313 application tests, Ruff, mypy, and the Cloud smoke checks. The archive
+interruption test emitted the existing Python fork deprecation warning.
+
+The terminal checkpoint `8cc4207688beafb65d6400bbf54d1aff02073be1` passed the
+production build and all five Chromium journeys. The tests included typed and prompt
+run planning, saved-run settings reuse, keyboard and pointer chart interaction,
+drawdown inspection, and comparison at 320 px without horizontal overflow. A run
+saved before the changes reopened with its original digest.
+
+With the same weekly fixture run, the portfolio equity canvas began at 924 px on
+the old desktop view and 379 px in the revised view at 1440 × 920. On a 390 × 844
+viewport, it moved from 1,410 px to 647 px and ended at 827 px.
+
+Two fresh CLI replays at the terminal checkpoint produced byte-identical JSON with
+SHA-256 `80bc8c10d7a9668e1dbab77f5341c0aef19f0a8d4d3b3ab004acdce9e248a53f`.
