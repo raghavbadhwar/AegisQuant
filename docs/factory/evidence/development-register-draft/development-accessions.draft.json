@@ -1,0 +1,635 @@
+{
+  "accessions": [
+    {
+      "accession": "0000018230-24-000045",
+      "form": "10-Q",
+      "issuer_cik": "18230",
+      "locators": [
+        {
+          "json_pointer": "",
+          "line": 3,
+          "source_path": "docs/factory/evidence/original-sec-primary/artifact-ledger.jsonl"
+        },
+        {
+          "json_pointer": "/source_cells/0",
+          "source_path": "docs/factory/evidence/material-omission-audit/caterpillar-corrected-comparison.json"
+        },
+        {
+          "json_pointer": "/source_cells/1",
+          "source_path": "docs/factory/evidence/material-omission-audit/caterpillar-corrected-comparison.json"
+        }
+      ]
+    },
+    {
+      "accession": "0000018230-25-000040",
+      "form": "10-Q",
+      "issuer_cik": "18230",
+      "locators": [
+        {
+          "json_pointer": "",
+          "line": 4,
+          "source_path": "docs/factory/evidence/original-sec-primary/artifact-ledger.jsonl"
+        },
+        {
+          "json_pointer": "/sources/cat-10q",
+          "source_path": "docs/factory/evidence/reviewer-scope-probe/filing-map.json"
+        },
+        {
+          "json_pointer": "/source_cells/2",
+          "source_path": "docs/factory/evidence/material-omission-audit/caterpillar-corrected-comparison.json"
+        },
+        {
+          "json_pointer": "/source_cells/3",
+          "source_path": "docs/factory/evidence/material-omission-audit/caterpillar-corrected-comparison.json"
+        }
+      ]
+    },
+    {
+      "accession": "0000021344-24-000009",
+      "form": "10-K",
+      "issuer_cik": "21344",
+      "locators": [
+        {
+          "json_pointer": "",
+          "line": 3,
+          "source_path": "docs/factory/evidence/annual-filing-comparisons/annual-ledger.jsonl"
+        },
+        {
+          "json_pointer": "/source_cells/0",
+          "source_path": "docs/factory/evidence/annual-filing-comparisons/KO-cutoff.json"
+        },
+        {
+          "json_pointer": "/source_cells/1",
+          "source_path": "docs/factory/evidence/annual-filing-comparisons/KO-cutoff.json"
+        },
+        {
+          "json_pointer": "/source_cells/2",
+          "source_path": "docs/factory/evidence/annual-filing-comparisons/KO-cutoff.json"
+        },
+        {
+          "json_pointer": "/source_cells/3",
+          "source_path": "docs/factory/evidence/annual-filing-comparisons/KO-cutoff.json"
+        }
+      ]
+    },
+    {
+      "accession": "0000021344-25-000011",
+      "form": "10-K",
+      "issuer_cik": "21344",
+      "locators": [
+        {
+          "json_pointer": "",
+          "line": 4,
+          "source_path": "docs/factory/evidence/annual-filing-comparisons/annual-ledger.jsonl"
+        },
+        {
+          "json_pointer": "/source_cells/4",
+          "source_path": "docs/factory/evidence/annual-filing-comparisons/KO-cutoff.json"
+        },
+        {
+          "json_pointer": "/source_cells/5",
+          "source_path": "docs/factory/evidence/annual-filing-comparisons/KO-cutoff.json"
+        },
+        {
+          "json_pointer": "/source_cells/6",
+          "source_path": "docs/factory/evidence/annual-filing-comparisons/KO-cutoff.json"
+        },
+        {
+          "json_pointer": "/source_cells/7",
+          "source_path": "docs/factory/evidence/annual-filing-comparisons/KO-cutoff.json"
+        }
+      ]
+    },
+    {
+      "accession": "0000320193-24-000081",
+      "form": "10-Q",
+      "issuer_cik": "320193",
+      "locators": [
+        {
+          "json_pointer": "",
+          "line": 1,
+          "source_path": "docs/factory/evidence/original-sec-primary/artifact-ledger.jsonl"
+        },
+        {
+          "json_pointer": "/evidence/0",
+          "source_path": "docs/factory/evidence/original-sec-primary/AAPL-cutoff.json"
+        },
+        {
+          "json_pointer": "/evidence/1",
+          "source_path": "docs/factory/evidence/original-sec-primary/AAPL-cutoff.json"
+        },
+        {
+          "json_pointer": "/evidence/4",
+          "source_path": "docs/factory/evidence/original-sec-primary/AAPL-cutoff.json"
+        }
+      ]
+    },
+    {
+      "accession": "0000320193-25-000073",
+      "form": "10-Q",
+      "issuer_cik": "320193",
+      "locators": [
+        {
+          "json_pointer": "",
+          "line": 2,
+          "source_path": "docs/factory/evidence/original-sec-primary/artifact-ledger.jsonl"
+        },
+        {
+          "json_pointer": "/evidence/2",
+          "source_path": "docs/factory/evidence/original-sec-primary/AAPL-cutoff.json"
+        },
+        {
+          "json_pointer": "/evidence/3",
+          "source_path": "docs/factory/evidence/original-sec-primary/AAPL-cutoff.json"
+        },
+        {
+          "json_pointer": "/evidence/5",
+          "source_path": "docs/factory/evidence/original-sec-primary/AAPL-cutoff.json"
+        }
+      ]
+    },
+    {
+      "accession": "0001999371-25-017415",
+      "form": "10-Q",
+      "issuer_cik": "883107",
+      "locators": [
+        {
+          "json_pointer": "/previous_vintage",
+          "source_path": "docs/factory/evidence/material-omission-audit/solesence-correction.json"
+        },
+        {
+          "json_pointer": "/source_cells/0",
+          "source_path": "docs/factory/evidence/material-omission-audit/solesence-correction.json"
+        },
+        {
+          "json_pointer": "/source_cells/5",
+          "source_path": "docs/factory/evidence/material-omission-audit/solesence-correction.json"
+        },
+        {
+          "json_pointer": "/source_cells/10",
+          "source_path": "docs/factory/evidence/material-omission-audit/solesence-correction.json"
+        }
+      ]
+    },
+    {
+      "accession": "0001999371-26-025094",
+      "form": "10-Q/A",
+      "issuer_cik": "883107",
+      "locators": [
+        {
+          "json_pointer": "/current_vintage",
+          "source_path": "docs/factory/evidence/material-omission-audit/solesence-correction.json"
+        },
+        {
+          "json_pointer": "/source_cells/1",
+          "source_path": "docs/factory/evidence/material-omission-audit/solesence-correction.json"
+        },
+        {
+          "json_pointer": "/source_cells/2",
+          "source_path": "docs/factory/evidence/material-omission-audit/solesence-correction.json"
+        },
+        {
+          "json_pointer": "/source_cells/3",
+          "source_path": "docs/factory/evidence/material-omission-audit/solesence-correction.json"
+        },
+        {
+          "json_pointer": "/source_cells/4",
+          "source_path": "docs/factory/evidence/material-omission-audit/solesence-correction.json"
+        },
+        {
+          "json_pointer": "/source_cells/6",
+          "source_path": "docs/factory/evidence/material-omission-audit/solesence-correction.json"
+        },
+        {
+          "json_pointer": "/source_cells/7",
+          "source_path": "docs/factory/evidence/material-omission-audit/solesence-correction.json"
+        },
+        {
+          "json_pointer": "/source_cells/8",
+          "source_path": "docs/factory/evidence/material-omission-audit/solesence-correction.json"
+        },
+        {
+          "json_pointer": "/source_cells/9",
+          "source_path": "docs/factory/evidence/material-omission-audit/solesence-correction.json"
+        },
+        {
+          "json_pointer": "/source_cells/11",
+          "source_path": "docs/factory/evidence/material-omission-audit/solesence-correction.json"
+        }
+      ]
+    },
+    {
+      "accession": "0001045810-25-000082",
+      "form": "8-K",
+      "issuer_cik": "1045810",
+      "locators": [
+        {
+          "json_pointer": "/sources/nvda-8k",
+          "source_path": "docs/factory/evidence/reviewer-scope-probe/filing-map.json"
+        }
+      ]
+    },
+    {
+      "accession": "0001045810-25-000116",
+      "form": "10-Q",
+      "issuer_cik": "1045810",
+      "locators": [
+        {
+          "json_pointer": "/sources/nvda-10q",
+          "source_path": "docs/factory/evidence/reviewer-scope-probe/filing-map.json"
+        }
+      ]
+    },
+    {
+      "accession": "0001104659-25-042659",
+      "form": "10-K/A",
+      "issuer_cik": "1318605",
+      "locators": [
+        {
+          "json_pointer": "",
+          "line": 6,
+          "source_path": "docs/factory/evidence/original-sec-primary/artifact-ledger.jsonl"
+        }
+      ]
+    },
+    {
+      "accession": "0001628280-24-002390",
+      "form": "10-K",
+      "issuer_cik": "1318605",
+      "locators": [
+        {
+          "json_pointer": "",
+          "line": 2,
+          "source_path": "docs/factory/evidence/annual-filing-comparisons/annual-ledger.jsonl"
+        },
+        {
+          "json_pointer": "/source_cells/0",
+          "source_path": "docs/factory/evidence/annual-filing-comparisons/TSLA-cutoff.json"
+        },
+        {
+          "json_pointer": "/source_cells/1",
+          "source_path": "docs/factory/evidence/annual-filing-comparisons/TSLA-cutoff.json"
+        },
+        {
+          "json_pointer": "/source_cells/2",
+          "source_path": "docs/factory/evidence/annual-filing-comparisons/TSLA-cutoff.json"
+        }
+      ]
+    },
+    {
+      "accession": "0001628280-25-003063",
+      "form": "10-K",
+      "issuer_cik": "1318605",
+      "locators": [
+        {
+          "json_pointer": "",
+          "line": 5,
+          "source_path": "docs/factory/evidence/original-sec-primary/artifact-ledger.jsonl"
+        },
+        {
+          "json_pointer": "",
+          "line": 1,
+          "source_path": "docs/factory/evidence/annual-filing-comparisons/annual-ledger.jsonl"
+        },
+        {
+          "json_pointer": "/source_cells/3",
+          "source_path": "docs/factory/evidence/annual-filing-comparisons/TSLA-cutoff.json"
+        },
+        {
+          "json_pointer": "/source_cells/4",
+          "source_path": "docs/factory/evidence/annual-filing-comparisons/TSLA-cutoff.json"
+        },
+        {
+          "json_pointer": "/source_cells/5",
+          "source_path": "docs/factory/evidence/annual-filing-comparisons/TSLA-cutoff.json"
+        }
+      ]
+    }
+  ],
+  "open_coverage": [
+    {
+      "accessions": [
+        "0000018230-25-000040"
+      ],
+      "gap": "Caterpillar H1 and standalone Q2 diagnostic needs complete current and prior windows."
+    },
+    {
+      "accessions": [
+        "0001045810-25-000082",
+        "0001045810-25-000116"
+      ],
+      "gap": "NVIDIA H20 forecast and realized quarters need explicit complete reporting windows."
+    },
+    {
+      "accessions": [
+        "0001104659-25-042659"
+      ],
+      "gap": "Tesla amendment needs confirmation of affected reporting periods and source scope."
+    },
+    {
+      "accessions": [],
+      "gap": "The custodian still needs the complete development archive, complete operands, rights attestations and independent review before approval."
+    }
+  ],
+  "source_sha256": {
+    "docs/factory/evidence/annual-filing-comparisons/KO-cutoff.json": "7d149a9396cfc025bb57a2c4989b5ba5513ac7b6b26ceecde4bbf8af512ef924",
+    "docs/factory/evidence/annual-filing-comparisons/TSLA-cutoff.json": "35bd42e97eb148e6d66d3ec34ac104ea9ab9bb61cf37dc417c8adf43570c26d4",
+    "docs/factory/evidence/annual-filing-comparisons/annual-ledger.jsonl": "4daac59eadea9f8afff021bf1101b0b3b097cb9672df87c78e005b55089a44d6",
+    "docs/factory/evidence/material-omission-audit/caterpillar-corrected-comparison.json": "de4319bff8d9392e21fcb83f5b646435ee3d4d33c12c5646647fc299c2716566",
+    "docs/factory/evidence/material-omission-audit/solesence-correction.json": "7beddfa605f66dc1b1d07359410a05344c9e412376099aabb25eef46927852ef",
+    "docs/factory/evidence/original-sec-primary/AAPL-cutoff.json": "a0c5c9629f2aff12102ca8a44a02bc6f75a5412e116748f508a5ff812b85d416",
+    "docs/factory/evidence/original-sec-primary/artifact-ledger.jsonl": "7e3f43ccf5b4bdf593b48e72af5193fedbc695e6bd7fc20a90e8baf17852a7ed",
+    "docs/factory/evidence/reviewer-scope-probe/filing-map.json": "77bad42820dcb74ba1ddf7a3d4d7f7b857d3805946c32e989a55e27bd4d2644a"
+  },
+  "status": "draft_unapproved",
+  "window_provenance": [
+    {
+      "accession": "0000018230-24-000045",
+      "issuer_cik": "18230",
+      "locators": [
+        {
+          "json_pointer": "/source_cells/0",
+          "source_path": "docs/factory/evidence/material-omission-audit/caterpillar-corrected-comparison.json"
+        },
+        {
+          "json_pointer": "/source_cells/1",
+          "source_path": "docs/factory/evidence/material-omission-audit/caterpillar-corrected-comparison.json"
+        }
+      ],
+      "period_end": "2024-06-30",
+      "period_start": "2024-06-30"
+    },
+    {
+      "accession": "0000018230-25-000040",
+      "issuer_cik": "18230",
+      "locators": [
+        {
+          "json_pointer": "/source_cells/2",
+          "source_path": "docs/factory/evidence/material-omission-audit/caterpillar-corrected-comparison.json"
+        },
+        {
+          "json_pointer": "/source_cells/3",
+          "source_path": "docs/factory/evidence/material-omission-audit/caterpillar-corrected-comparison.json"
+        }
+      ],
+      "period_end": "2025-06-30",
+      "period_start": "2025-06-30"
+    },
+    {
+      "accession": "0000021344-24-000009",
+      "issuer_cik": "21344",
+      "locators": [
+        {
+          "json_pointer": "/source_cells/2",
+          "source_path": "docs/factory/evidence/annual-filing-comparisons/KO-cutoff.json"
+        },
+        {
+          "json_pointer": "/source_cells/3",
+          "source_path": "docs/factory/evidence/annual-filing-comparisons/KO-cutoff.json"
+        }
+      ],
+      "period_end": "2023-12-31",
+      "period_start": "2023-01-01"
+    },
+    {
+      "accession": "0000021344-24-000009",
+      "issuer_cik": "21344",
+      "locators": [
+        {
+          "json_pointer": "/source_cells/0",
+          "source_path": "docs/factory/evidence/annual-filing-comparisons/KO-cutoff.json"
+        },
+        {
+          "json_pointer": "/source_cells/1",
+          "source_path": "docs/factory/evidence/annual-filing-comparisons/KO-cutoff.json"
+        }
+      ],
+      "period_end": "2023-12-31",
+      "period_start": "2023-12-31"
+    },
+    {
+      "accession": "0000021344-25-000011",
+      "issuer_cik": "21344",
+      "locators": [
+        {
+          "json_pointer": "/source_cells/4",
+          "source_path": "docs/factory/evidence/annual-filing-comparisons/KO-cutoff.json"
+        },
+        {
+          "json_pointer": "/source_cells/5",
+          "source_path": "docs/factory/evidence/annual-filing-comparisons/KO-cutoff.json"
+        }
+      ],
+      "period_end": "2024-12-31",
+      "period_start": "2024-01-01"
+    },
+    {
+      "accession": "0000021344-25-000011",
+      "issuer_cik": "21344",
+      "locators": [
+        {
+          "json_pointer": "/source_cells/6",
+          "source_path": "docs/factory/evidence/annual-filing-comparisons/KO-cutoff.json"
+        },
+        {
+          "json_pointer": "/source_cells/7",
+          "source_path": "docs/factory/evidence/annual-filing-comparisons/KO-cutoff.json"
+        }
+      ],
+      "period_end": "2024-12-31",
+      "period_start": "2024-12-31"
+    },
+    {
+      "accession": "0000320193-24-000081",
+      "issuer_cik": "320193",
+      "locators": [
+        {
+          "json_pointer": "/evidence/0",
+          "source_path": "docs/factory/evidence/original-sec-primary/AAPL-cutoff.json"
+        },
+        {
+          "json_pointer": "/evidence/1",
+          "source_path": "docs/factory/evidence/original-sec-primary/AAPL-cutoff.json"
+        }
+      ],
+      "period_end": "2024-06-29",
+      "period_start": "2024-03-31"
+    },
+    {
+      "accession": "0000320193-24-000081",
+      "issuer_cik": "320193",
+      "locators": [
+        {
+          "json_pointer": "/evidence/4",
+          "source_path": "docs/factory/evidence/original-sec-primary/AAPL-cutoff.json"
+        }
+      ],
+      "period_end": "2024-06-29",
+      "period_start": "2024-06-29"
+    },
+    {
+      "accession": "0000320193-25-000073",
+      "issuer_cik": "320193",
+      "locators": [
+        {
+          "json_pointer": "/evidence/2",
+          "source_path": "docs/factory/evidence/original-sec-primary/AAPL-cutoff.json"
+        },
+        {
+          "json_pointer": "/evidence/3",
+          "source_path": "docs/factory/evidence/original-sec-primary/AAPL-cutoff.json"
+        }
+      ],
+      "period_end": "2025-06-28",
+      "period_start": "2025-03-30"
+    },
+    {
+      "accession": "0000320193-25-000073",
+      "issuer_cik": "320193",
+      "locators": [
+        {
+          "json_pointer": "/evidence/5",
+          "source_path": "docs/factory/evidence/original-sec-primary/AAPL-cutoff.json"
+        }
+      ],
+      "period_end": "2025-06-28",
+      "period_start": "2025-06-28"
+    },
+    {
+      "accession": "0001999371-25-017415",
+      "issuer_cik": "883107",
+      "locators": [
+        {
+          "json_pointer": "/source_cells/5",
+          "source_path": "docs/factory/evidence/material-omission-audit/solesence-correction.json"
+        },
+        {
+          "json_pointer": "/source_cells/10",
+          "source_path": "docs/factory/evidence/material-omission-audit/solesence-correction.json"
+        }
+      ],
+      "period_end": "2025-09-30",
+      "period_start": "2025-07-01"
+    },
+    {
+      "accession": "0001999371-25-017415",
+      "issuer_cik": "883107",
+      "locators": [
+        {
+          "json_pointer": "/source_cells/0",
+          "source_path": "docs/factory/evidence/material-omission-audit/solesence-correction.json"
+        }
+      ],
+      "period_end": "2025-09-30",
+      "period_start": "2025-09-30"
+    },
+    {
+      "accession": "0001999371-26-025094",
+      "issuer_cik": "883107",
+      "locators": [
+        {
+          "json_pointer": "/source_cells/6",
+          "source_path": "docs/factory/evidence/material-omission-audit/solesence-correction.json"
+        },
+        {
+          "json_pointer": "/source_cells/7",
+          "source_path": "docs/factory/evidence/material-omission-audit/solesence-correction.json"
+        },
+        {
+          "json_pointer": "/source_cells/8",
+          "source_path": "docs/factory/evidence/material-omission-audit/solesence-correction.json"
+        },
+        {
+          "json_pointer": "/source_cells/9",
+          "source_path": "docs/factory/evidence/material-omission-audit/solesence-correction.json"
+        },
+        {
+          "json_pointer": "/source_cells/11",
+          "source_path": "docs/factory/evidence/material-omission-audit/solesence-correction.json"
+        }
+      ],
+      "period_end": "2025-09-30",
+      "period_start": "2025-07-01"
+    },
+    {
+      "accession": "0001999371-26-025094",
+      "issuer_cik": "883107",
+      "locators": [
+        {
+          "json_pointer": "/source_cells/1",
+          "source_path": "docs/factory/evidence/material-omission-audit/solesence-correction.json"
+        },
+        {
+          "json_pointer": "/source_cells/2",
+          "source_path": "docs/factory/evidence/material-omission-audit/solesence-correction.json"
+        },
+        {
+          "json_pointer": "/source_cells/3",
+          "source_path": "docs/factory/evidence/material-omission-audit/solesence-correction.json"
+        },
+        {
+          "json_pointer": "/source_cells/4",
+          "source_path": "docs/factory/evidence/material-omission-audit/solesence-correction.json"
+        }
+      ],
+      "period_end": "2025-09-30",
+      "period_start": "2025-09-30"
+    },
+    {
+      "accession": "0001628280-24-002390",
+      "issuer_cik": "1318605",
+      "locators": [
+        {
+          "json_pointer": "/source_cells/0",
+          "source_path": "docs/factory/evidence/annual-filing-comparisons/TSLA-cutoff.json"
+        },
+        {
+          "json_pointer": "/source_cells/1",
+          "source_path": "docs/factory/evidence/annual-filing-comparisons/TSLA-cutoff.json"
+        }
+      ],
+      "period_end": "2023-12-31",
+      "period_start": "2023-01-01"
+    },
+    {
+      "accession": "0001628280-24-002390",
+      "issuer_cik": "1318605",
+      "locators": [
+        {
+          "json_pointer": "/source_cells/2",
+          "source_path": "docs/factory/evidence/annual-filing-comparisons/TSLA-cutoff.json"
+        }
+      ],
+      "period_end": "2023-12-31",
+      "period_start": "2023-12-31"
+    },
+    {
+      "accession": "0001628280-25-003063",
+      "issuer_cik": "1318605",
+      "locators": [
+        {
+          "json_pointer": "/source_cells/3",
+          "source_path": "docs/factory/evidence/annual-filing-comparisons/TSLA-cutoff.json"
+        },
+        {
+          "json_pointer": "/source_cells/5",
+          "source_path": "docs/factory/evidence/annual-filing-comparisons/TSLA-cutoff.json"
+        }
+      ],
+      "period_end": "2024-12-31",
+      "period_start": "2024-01-01"
+    },
+    {
+      "accession": "0001628280-25-003063",
+      "issuer_cik": "1318605",
+      "locators": [
+        {
+          "json_pointer": "/source_cells/4",
+          "source_path": "docs/factory/evidence/annual-filing-comparisons/TSLA-cutoff.json"
+        }
+      ],
+      "period_end": "2024-12-31",
+      "period_start": "2024-12-31"
+    }
+  ]
+}

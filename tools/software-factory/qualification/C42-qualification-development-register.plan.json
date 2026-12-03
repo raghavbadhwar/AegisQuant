@@ -1,0 +1,82 @@
+{
+  "ticket": "C42-qualification-development-register",
+  "base": "a93da55625083dbd3a52790751be2bc250e9b670",
+  "contract": "qualification-development-register.md",
+  "sources": "sources.json",
+  "public_question": "Which issuer, accession and reporting-window metadata is already pinned by the published development evaluation evidence?",
+  "reads": [
+    {
+      "path": "docs/factory/STUDY_PROTOCOL.md",
+      "start": 1,
+      "end": 55
+    },
+    {
+      "path": "docs/factory/evidence/filing-cohort-intake/README.md",
+      "start": 1,
+      "end": 55
+    }
+  ],
+  "tasks": [
+    {
+      "id": "evidence",
+      "role": "research",
+      "depends_on": [],
+      "max_attempts": 2,
+      "reuse_source_ids": [
+        "sec-filing-hours",
+        "harness2-replay-eval"
+      ],
+      "reuse_reason": "The draft projects exact already published development evidence under the frozen study protocol. No new network capture is required."
+    },
+    {
+      "id": "implementation",
+      "role": "build",
+      "depends_on": [],
+      "max_attempts": 2,
+      "owns": [
+        "aegis/harness/desk_development_register.py"
+      ],
+      "goal": "Implement the acceptance contract."
+    },
+    {
+      "id": "acceptance",
+      "role": "test",
+      "depends_on": [],
+      "max_attempts": 2,
+      "owns": [
+        "tests/acceptance/test_desk_development_register.py"
+      ],
+      "goal": "Independently exercise the acceptance contract."
+    },
+    {
+      "id": "integration",
+      "role": "integrate",
+      "depends_on": [
+        "evidence",
+        "implementation",
+        "acceptance"
+      ],
+      "max_attempts": 2
+    },
+    {
+      "id": "examination",
+      "role": "review",
+      "depends_on": [
+        "integration",
+        "evidence"
+      ],
+      "max_attempts": 2
+    },
+    {
+      "id": "handoff",
+      "role": "release",
+      "depends_on": [
+        "examination",
+        "integration",
+        "acceptance",
+        "evidence"
+      ],
+      "max_attempts": 2
+    }
+  ]
+}

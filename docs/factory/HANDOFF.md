@@ -176,6 +176,16 @@ step needs the complete approved development register and a custodian
 authorized to screen candidate metadata.
 [Intake evidence](evidence/filing-cohort-intake/)
 
+## C42 draft development register
+
+The offline projection maps six known development issuers and 13 SEC
+accessions to their pinned archive artifacts. It preserves explicitly
+observed reporting windows and lists gaps where the published sources
+provide only a period label or partial scope. The study custodian must
+complete and approve the exclusion manifest before C41 screens a real
+candidate cohort. This draft adds no points.
+[Draft register and replay](evidence/development-register-draft/)
+
 ## Continue the campaign
 
 1. Start from the draft PR branch. Read `AGENTS.md`, the frozen rubric and

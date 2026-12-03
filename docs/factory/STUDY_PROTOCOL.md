@@ -29,6 +29,12 @@ still use the acquisition record. The example covers one excluded issuer
 and two fabricated candidate windows.
 [Offline intake check](evidence/filing-cohort-intake/)
 
+The published draft development register links the known accessions and
+observed reporting windows to their exact archived sources. Complete the
+listed gaps and reconcile the full development archive before approving
+it for the intake check.
+[Draft register](evidence/development-register-draft/)
+
 The acquisition record needs an authorized EDGAR contact and distinct
 permissions for internal retention, publication, and disclosure to each
 route. Seal the custody register and publish its approved digest and aggregate

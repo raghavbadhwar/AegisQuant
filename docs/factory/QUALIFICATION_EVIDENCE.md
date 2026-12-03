@@ -448,3 +448,14 @@ identifiers. The candidate windows are fabricated. Custodian approvals,
 independent labels and prospective outcomes are still pending, and the
 score stays 45/100.
 [Reproducible intake evidence](evidence/filing-cohort-intake/)
+
+### Draft development filing register
+
+C42 projects development identities and observed reporting windows from
+eight pinned archive artifacts. The identity inventory contains all 13
+distinct issuer and accession pairs represented by SEC URLs in the
+published evidence directory at this checkpoint. The separate window
+projection keeps unsupported dates out of the screening input and records
+known scope gaps for custodian review. The draft adds no qualification
+points.
+[Draft records, source locators and reproduction](evidence/development-register-draft/)
