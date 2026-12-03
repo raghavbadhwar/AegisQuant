@@ -32,13 +32,14 @@ from aegis.harness.desk_contracts import (
 from aegis.harness.desk_policy import DeskPolicy, apply_desk_policy
 from aegis.harness.desk_provider import DeskModelProvider, DeskModelProviderError
 from aegis.harness.desk_selection import (
-    ANALYST_BUDGET,
+    ANALYST_BUDGETS,
     ANALYST_PROMPT,
     REVIEWER_BUDGET,
     REVIEWER_PROMPT,
     SelectionCatalog,
     SelectionCatalogError,
     SelectionProof,
+    SelectionProtocol,
     build_selection_catalog,
     parse_selection,
     parse_selection_review,
@@ -60,7 +61,7 @@ ConfigurationFailure = Literal[
     "provider_configuration", "policy_configuration", "response_configuration"
 ]
 RunStatus = Literal["reviewed", "abstained", "failed"]
-ResponseMode = Literal["full-quote", "selection-v1"]
+ResponseMode = Literal["full-quote"] | SelectionProtocol
 
 _CONFIGURATION_FAILURES: dict[ConfigurationFailure, str] = {
     "provider_configuration": "The selected research model is not configured.",
@@ -70,6 +71,7 @@ _CONFIGURATION_FAILURES: dict[ConfigurationFailure, str] = {
 _RESPONSE_MODES: dict[str, ResponseMode] = {
     "full-quote": "full-quote",
     "selection-v1": "selection-v1",
+    "selection-v2": "selection-v2",
 }
 
 _PROTOCOL: Literal["aegis-desk-v1"] = "aegis-desk-v1"
@@ -238,6 +240,27 @@ class DeskAttempt(BaseModel):
             raise ValueError("The recorded OpenCode token total is inconsistent.")
 
 
+def _verify_attempt_output_budget(attempt: DeskAttempt, mode: ResponseMode) -> None:
+    if mode != "selection-v2":
+        return
+    tokens = attempt.completion_tokens
+    if attempt.response_hash is None and tokens is None:
+        return
+    if tokens is None or tokens <= 0:
+        raise ValueError("The selection response has no verifiable output token usage.")
+    maximum = ANALYST_BUDGETS[mode] if attempt.role == "analyst" else REVIEWER_BUDGET
+    if attempt.provider == "opencode-systemone":
+        # Jev answers two typed questions. Its reported wire usage has a
+        # separate limit from the requested compact JSON reviewer budget.
+        from aegis.harness.desk_opencode import _MAX_JEV_WIRE_TOKENS
+
+        maximum = _MAX_JEV_WIRE_TOKENS
+    if attempt.provider == "opencode-cli" and attempt.transport_audit is not None:
+        tokens += attempt.transport_audit.reported_tokens.get("reasoning", 0)
+    if tokens > maximum:
+        raise ValueError("The selection response exceeded its output token budget.")
+
+
 class DeskPolicyApplication(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
@@ -309,6 +332,8 @@ class DeskReceipt(BaseModel):
         if self.error == "selection_evidence" and self.selection is None:
             raise ValueError("A selection catalog failure requires its protocol metadata.")
         if self.selection is not None:
+            for attempt in self.attempts:
+                _verify_attempt_output_budget(attempt, self.selection.protocol)
             aliases = self.selection.selected_aliases
             if self.selection.catalog_hash is None and self.error not in {
                 *_CONFIGURATION_FAILURES,
@@ -424,9 +449,9 @@ def verify_desk_receipt(receipt: DeskReceipt, packet: DeskPacket | None = None) 
 def _invocation_input(
     role: Role, payload: dict[str, object], mode: ResponseMode
 ) -> tuple[str, str, int, Digest]:
-    if mode == "selection-v1":
+    if mode != "full-quote":
         system, max_tokens = (
-            (ANALYST_PROMPT, ANALYST_BUDGET)
+            (ANALYST_PROMPT, ANALYST_BUDGETS[mode])
             if role == "analyst"
             else (REVIEWER_PROMPT, REVIEWER_BUDGET)
         )
@@ -456,7 +481,7 @@ def _verify_selection_receipt(
     aliases = selection.selected_aliases
     for attempt in receipt.attempts:
         request = payload if attempt.role == "analyst" else payload | {"selected": aliases}
-        *_, expected = _invocation_input(attempt.role, request, "selection-v1")
+        *_, expected = _invocation_input(attempt.role, request, selection.protocol)
         if attempt.input_hash != expected:
             raise ValueError("The selection attempt does not match its reconstructed request.")
     if aliases is not None:
@@ -486,6 +511,14 @@ def _invoke(
         checkpoint.check_sensitive(user)
         saved = checkpoint.claim(role, input_hash)
         if saved is not None:
+            try:
+                _verify_attempt_output_budget(saved.attempt, mode)
+            except ValueError:
+                from aegis.harness.desk_checkpoint import DeskCheckpointError
+
+                raise DeskCheckpointError(
+                    "Desk journal outcome exceeds its output token budget."
+                ) from None
             if saved.reply is not None:
                 checkpoint.check_sensitive(saved.reply)
             attempts.append(saved.attempt)
@@ -493,25 +526,10 @@ def _invoke(
     start = perf_counter()
     try:
         response = provider.complete(system=system, user=user, max_tokens=max_tokens)
-    except DeskModelProviderError as exc:
-        attempts.append(
-            DeskAttempt(
-                role=role,
-                status="failed",
-                input_hash=input_hash,
-                latency_ms=(perf_counter() - start) * 1000,
-                error="provider_error",
-                provider_code=exc.code,
-            )
-        )
         if checkpoint is not None:
-            checkpoint.complete(attempts[-1], None)
-        return None
-    if checkpoint is not None:
-        checkpoint.check_sensitive(response.content)
-    transport = response if isinstance(response, DeskTransportCompletion) else None
-    attempts.append(
-        DeskAttempt(
+            checkpoint.check_sensitive(response.content)
+        transport = response if isinstance(response, DeskTransportCompletion) else None
+        attempt = DeskAttempt(
             role=role,
             status="completed",
             input_hash=input_hash,
@@ -529,7 +547,25 @@ def _invoke(
             latency_ms=(perf_counter() - start) * 1000,
             transport_audit=transport.transport_audit if transport is not None else None,
         )
-    )
+        try:
+            _verify_attempt_output_budget(attempt, mode)
+        except ValueError as exc:
+            raise DeskModelProviderError("budget", str(exc)) from None
+    except DeskModelProviderError as exc:
+        attempts.append(
+            DeskAttempt(
+                role=role,
+                status="failed",
+                input_hash=input_hash,
+                latency_ms=(perf_counter() - start) * 1000,
+                error="provider_error",
+                provider_code=exc.code,
+            )
+        )
+        if checkpoint is not None:
+            checkpoint.complete(attempts[-1], None)
+        return None
+    attempts.append(attempt)
     return response.content
 
 
@@ -560,8 +596,8 @@ def _mark_invalid(attempts: list[DeskAttempt], checkpoint: DeskCheckpoint | None
 
 def _no_evidence(packet: DeskPacket, mode: ResponseMode) -> DeskReceipt:
     selection = (
-        SelectionProof(catalog_hash=SelectionCatalog(()).digest())
-        if mode == "selection-v1"
+        SelectionProof(protocol=mode, catalog_hash=SelectionCatalog(()).digest())
+        if mode != "full-quote"
         else None
     )
     return _record(
@@ -582,7 +618,7 @@ def run_configured_desk(
         return failed_desk_receipt(packet, "response_configuration")
     if checkpoint is None and not packet.eligible():
         return _no_evidence(packet, mode)
-    selection = SelectionProof() if mode == "selection-v1" else None
+    selection = SelectionProof(protocol=mode) if mode != "full-quote" else None
     try:
         analyst = DeskModelProvider.from_env()
         reviewer_model = os.environ.get("AEGIS_DESK_REVIEWER_MODEL")
@@ -659,7 +695,7 @@ def run_desk(
     catalog = None
     selection = None
     payload: dict[str, object]
-    if response_mode == "selection-v1":
+    if response_mode != "full-quote":
         try:
             catalog = build_selection_catalog(packet)
         except SelectionCatalogError:
@@ -668,9 +704,9 @@ def run_desk(
                 attempts,
                 "selection_evidence",
                 "Eligible evidence could not be represented in the selection catalog.",
-                SelectionProof(),
+                SelectionProof(protocol=response_mode),
             )
-        selection = SelectionProof(catalog_hash=catalog.digest())
+        selection = SelectionProof(protocol=response_mode, catalog_hash=catalog.digest())
         payload = catalog.payload(packet)
     else:
         payload = {
@@ -704,7 +740,9 @@ def run_desk(
             aliases = parse_selection(proposal)
             answer = catalog.expand(aliases)
             selection = SelectionProof(
-                catalog_hash=selection.catalog_hash, selected_aliases=aliases
+                protocol=selection.protocol,
+                catalog_hash=selection.catalog_hash,
+                selected_aliases=aliases,
             )
             review_payload = payload | {"selected": aliases}
             analyst_reply = canonical_json({"select": aliases}) if checkpoint is not None else None
@@ -716,7 +754,9 @@ def run_desk(
             attempts,
             "invalid_model_output",
             invalid_analyst,
-            SelectionProof(catalog_hash=selection.catalog_hash) if selection is not None else None,
+            SelectionProof(protocol=selection.protocol, catalog_hash=selection.catalog_hash)
+            if selection is not None
+            else None,
         )
     if checkpoint is not None:
         checkpoint.complete(attempts[-1], analyst_reply)

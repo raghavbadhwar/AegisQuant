@@ -100,6 +100,24 @@ projections. The bounded audit supports five points after exact release
 verification. The blinded model-quality study remains separate.
 [Audit and corrected outputs](evidence/material-omission-audit/)
 
+## C37 matched compact analyst budget
+
+The opt-in `selection-v2` profile pins a 384-token analyst budget and
+keeps the reviewer budget at 32 tokens. Existing defaults and archived
+receipts retain their original profiles. Use `--response-mode selection-v2`
+for the OpenCode CLI and `AEGIS_DESK_RESPONSE_MODE=selection-v2` for the
+configured OpenRouter route. Treat this as a synthetic follow-up profile.
+Freeze the budget and both routes before any real-data comparison.
+
+The first candidate, SHA-256
+`5e735aafd5372732a8198f25a24356e03012405f2150e42c41be5c41cb584d66`,
+was rejected because offline receipts and cached outcomes could accept
+rehashed over-budget telemetry. Independent acceptance passed all ten
+tests on repaired candidate SHA-256
+`9eee0f9e9ff193601cf5da2913926df20ec9d658a4ca24174dd1e14a116cc5f4`.
+An independent reviewer approved those exact bytes after 30 focused
+checks. The work used fixture transports and earned no rubric points.
+
 ## Continue the campaign
 
 1. Start from the draft PR branch. Read `AGENTS.md`, the frozen rubric and

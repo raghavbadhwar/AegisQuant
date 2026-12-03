@@ -14,7 +14,7 @@ from aegis.harness.desk_contracts import DeskPacket
 from aegis.harness.desk_learning import configured_desk_policy
 from aegis.harness.desk_opencode import JevReviewer, OpenCodeAnalyst, console_key
 from aegis.harness.desk_provider import DeskModelProviderError
-from aegis.harness.desk_selection import SelectionProof
+from aegis.harness.desk_selection import ANALYST_BUDGETS, SelectionProof
 from aegis.harness.model_desk import failed_desk_receipt, run_desk, verify_desk_receipt
 from apps.model_desk import _new_output, _read_file, _write_new
 
@@ -28,6 +28,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     run.add_argument("--packet", type=Path, required=True, help="Eligible evidence packet JSON")
     run.add_argument("--out", type=Path, required=True, help="New durable receipt JSON")
+    run.add_argument(
+        "--response-mode",
+        choices=tuple(ANALYST_BUDGETS),
+        default="selection-v1",
+        help="Pin the compact analyst token budget while keeping the reviewer budget fixed",
+    )
     run.add_argument(
         "--use-console-key",
         action="store_true",
@@ -45,14 +51,18 @@ def main(argv: Sequence[str] | None = None) -> int:
         except DeskModelProviderError as exc:
             print(str(exc), file=sys.stderr)
             receipt = failed_desk_receipt(
-                packet, "provider_configuration", selection=SelectionProof()
+                packet,
+                "provider_configuration",
+                selection=SelectionProof(protocol=options.response_mode),
             )
         else:
             try:
                 policy = configured_desk_policy(packet.dataset_kind)
             except (ValueError, OSError):
                 receipt = failed_desk_receipt(
-                    packet, "policy_configuration", selection=SelectionProof()
+                    packet,
+                    "policy_configuration",
+                    selection=SelectionProof(protocol=options.response_mode),
                 )
             else:
                 receipt = run_desk(
@@ -60,7 +70,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                     analyst,
                     reviewer=reviewer,
                     policy_release=policy,
-                    response_mode="selection-v1",
+                    response_mode=options.response_mode,
                 )
         verify_desk_receipt(receipt, packet)
         body = canonical_json(receipt) + "\n"

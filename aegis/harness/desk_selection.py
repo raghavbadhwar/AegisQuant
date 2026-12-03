@@ -27,6 +27,7 @@ _MAX_FINDINGS = 6
 _MAX_EXCERPT = 600
 _MAX_SELECTOR_BYTES = 512
 Alias = Annotated[int, Field(strict=True, ge=1, le=_MAX_ALIASES)]
+SelectionProtocol = Literal["selection-v1", "selection-v2"]
 
 ANALYST_PROMPT = (
     "Select numbered eligible excerpts directly answering the question. No arithmetic or guessing. "
@@ -41,7 +42,7 @@ REVIEWER_PROMPT = (
     'answer, match date and scope, and omit no contrary evidence. Output {"accept":true} or '
     '{"accept":false} only.'
 )
-ANALYST_BUDGET = 64
+ANALYST_BUDGETS: dict[SelectionProtocol, int] = {"selection-v1": 64, "selection-v2": 384}
 REVIEWER_BUDGET = 32
 
 _ID = r"[0-9a-f]{64}"
@@ -65,7 +66,7 @@ class SelectionCatalogError(ValueError):
 class SelectionProof(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    protocol: Literal["selection-v1"] = "selection-v1"
+    protocol: SelectionProtocol = "selection-v1"
     catalog_hash: Digest | None = None
     selected_aliases: Annotated[tuple[Alias, ...], Field(max_length=_MAX_FINDINGS)] | None = None
 

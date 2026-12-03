@@ -33,6 +33,7 @@ from aegis.harness.model_desk import (
     Role,
     _invocation_input,
     _no_evidence,
+    _verify_attempt_output_budget,
     failed_desk_receipt,
     verify_desk_receipt,
 )
@@ -105,7 +106,7 @@ class _TerminalReplay:
         eligible = self._packet.eligible()
         if not eligible:
             raise ValueError(_INVALID)
-        if self._binding.response_mode == "selection-v1":
+        if self._binding.response_mode != "full-quote":
             self._catalog = build_selection_catalog(self._packet)
             return self._catalog.payload(self._packet)
         return {
@@ -140,6 +141,7 @@ class _TerminalReplay:
             raise ValueError(_INVALID)
 
     def check_outcome(self, outcome: DeskStageOutcome) -> None:
+        _verify_attempt_output_budget(outcome.attempt, self._binding.response_mode)
         reply = outcome.reply
         if reply is None:
             return
@@ -163,11 +165,17 @@ class _TerminalReplay:
 
     def check_final(self, receipt: DeskReceipt) -> None:
         selection = receipt.selection
-        compact = self._binding.response_mode == "selection-v1"
+        compact = self._binding.response_mode != "full-quote"
         application = receipt.policy_application
         if (
             compact != (selection is not None)
-            or (selection is not None and selection.selected_aliases != self._aliases)
+            or (
+                selection is not None
+                and (
+                    selection.protocol != self._binding.response_mode
+                    or selection.selected_aliases != self._aliases
+                )
+            )
             or receipt.review != self._review
         ):
             raise ValueError(_INVALID)
