@@ -1,0 +1,12 @@
+{
+  "ticket": "C30-original-sec-workspace",
+  "base_commit": "9234c39585c437f375936a5f0b35b51537618952",
+  "decision": "approve",
+  "candidate_sha256": "2f36766a462c6c3d0c1bcbe1c47476c8090e7a25a98fd7a9c4f38d7a635517a7",
+  "git_binary_patch_sha256": "99261eda214c8ee12d7cb518c1746167c5ce33eac61c38b076527cbba5949a49",
+  "sealed_acceptance_sha256": "d3082cd24ef9864a6d091063aaeab3bca43663f97b59e1536a4952e15027b345",
+  "sealed_acceptance_cases": 12,
+  "reviewed_award_once_exact_release_passes": {
+    "self_improvement_recoverable_stages_and_tool_receipts": 5
+  }
+}

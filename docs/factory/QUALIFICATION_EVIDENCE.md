@@ -358,3 +358,15 @@ total to **25/100**. The draft PR records release checks. The reviewed cases
 include two audited 10-Q pairs and a separate 10-K/10-K/A amendment capture.
 The wider form and sector comparison row and the sealed historical replay row
 remain open. [Pinned original evidence and review](evidence/original-sec-primary/)
+
+
+### Original source-tool recovery
+
+C30 adds the original comparison request and source receipt to the terminal
+operation association. The audited workspace restore preserved all original
+source captures and reproduced the same frozen packet and tool receipt.
+Combined with the existing controlled candidate-edit and rollback workflow,
+independent review approved five more points for recoverable stage and tool
+receipts and auditable restoration after exact C30 release verification.
+The draft PR records the release checks for the **30/100** checkpoint.
+[Recovery evidence](evidence/original-sec-workspace/)

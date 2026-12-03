@@ -23,14 +23,21 @@ from aegis.contracts import RawDocumentReceipt, canonical_json, canonical_sha256
 from aegis.contracts._base import normalize_ticker
 from aegis.fundamentals.review_backup import verify_review_backup
 from aegis.harness.desk_checkpoint import MAX_CHECKPOINT_BYTES, DeskCheckpoint, DeskCheckpointError
-from aegis.harness.desk_contracts import DeskPacket
 from aegis.harness.model_desk import DeskReceipt, verify_desk_receipt
-from aegis.pit_data.archive import read_artifact_ledger
+from aegis.pit_data.archive import PITArchiveError, read_artifact_ledger
 from aegis.pit_data.models import PITArtifact
+from aegis.pit_data.sec_original import (
+    has_original_primary,
+    original_receipt_path,
+    original_submission_path,
+    verify_original_primary,
+)
 from apps.terminal_desk import (
     FILING_DESK_JOURNAL_DIRECTORY,
     FILING_DESK_RECOVERY_DDL,
+    decode_published_evidence,
     iter_filing_desk_recoveries,
+    unreserved_filing_desk_journals,
 )
 from apps.terminal_runs import _decode
 
@@ -50,7 +57,8 @@ _ACCESSION = re.compile(r"[0-9]{10}-[0-9]{2}-[0-9]{6}")
 _OPERATION_ID = re.compile(r"[A-Za-z0-9_.:-]{1,128}")
 _JOURNAL = re.compile(rf"state/{FILING_DESK_JOURNAL_DIRECTORY}/[0-9a-f]{{64}}\.jsonl")
 _RAW_NAME = re.compile(
-    r"(?P<digest>[0-9a-f]{64})\.(?:html|txt|filing-[0-9]{10}-[0-9]{2}-[0-9]{6}\.[0-9a-f]{16}\.json)"
+    r"(?P<digest>[0-9a-f]{64})\.(?:html|txt|(?:filing-(?:original-)?|submission-)"
+    r"[0-9]{10}-[0-9]{2}-[0-9]{6}\.[0-9a-f]{16}\.json)"
 )
 _Digest = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")]
 
@@ -408,10 +416,39 @@ def _receipt_paths(source: int, artifact: PITArtifact) -> Iterator[str]:
                 yield f"{parent}/{entry.name}"
 
 
+def _original_filing_paths(artifact: PITArtifact) -> tuple[str, str, str]:
+    return (
+        original_submission_path(artifact).as_posix(),
+        original_receipt_path(artifact, submission=True).as_posix(),
+        original_receipt_path(artifact, submission=False).as_posix(),
+    )
+
+
+def _check_filing_headers(receipt: RawDocumentReceipt) -> None:
+    if any(
+        key.lower() not in {"content-type", "content-length", "etag", "last-modified", "date"}
+        for key in receipt.headers
+    ):
+        raise WorkspaceBackupError("An archived retrieval receipt has unexpected headers.")
+
+
 def _filing_files(archive: Path, source: int, artifact: PITArtifact) -> set[str]:
     url = _filing_url(artifact)
     digest = artifact.sha256
     relative = _body_path(artifact)
+    if has_original_primary(artifact):
+        try:
+            submission, raw_receipt, primary_receipt = _original_filing_paths(artifact)
+            verify_original_primary(archive, artifact)
+        except PITArchiveError as exc:
+            raise WorkspaceBackupError(
+                "An archived original SEC filing failed verification."
+            ) from exc
+        for path in (raw_receipt, primary_receipt):
+            _check_filing_headers(
+                RawDocumentReceipt.model_validate_json(_read_limited(source, path, _MAX_MANIFEST))
+            )
+        return {relative, submission, raw_receipt, primary_receipt}
     name = Path(relative).name
     fingerprint = _fingerprint(archive, relative)
     if fingerprint.sha256 != digest:
@@ -431,11 +468,7 @@ def _filing_files(archive: Path, source: int, artifact: PITArtifact) -> set[str]
             continue
         if canonical_sha256(receipt)[:16] != suffix:
             raise WorkspaceBackupError("An archived filing retrieval receipt hash does not match.")
-        if any(
-            key.lower() not in {"content-type", "content-length", "etag", "last-modified", "date"}
-            for key in receipt.headers
-        ):
-            raise WorkspaceBackupError("An archived retrieval receipt has unexpected headers.")
+        _check_filing_headers(receipt)
         matches.add(path)
         if len(matches) >= _MAX_FILES:
             raise WorkspaceBackupError("Too many retrieval receipts in the filing archive.")
@@ -475,8 +508,17 @@ def _copy_archive(source: int, staged_archive: Path, budget: _Budget) -> set[str
         _filing_url(artifact)
         relative = _body_path(artifact)
         _reserve_archive_file(source, relative, candidates, budget)
-        for receipt in _receipt_paths(source, artifact):
-            _reserve_archive_file(source, receipt, candidates, budget)
+        if has_original_primary(artifact):
+            try:
+                for path in _original_filing_paths(artifact):
+                    _reserve_archive_file(source, path, candidates, budget)
+            except (PITArchiveError, OSError) as exc:
+                raise WorkspaceBackupError(
+                    "An archived original SEC filing is incomplete."
+                ) from exc
+        else:
+            for receipt in _receipt_paths(source, artifact):
+                _reserve_archive_file(source, receipt, candidates, budget)
 
     # Reserve the entire discovered archive before reading any raw body or receipt.
     for relative, size in sorted(candidates.items()):
@@ -575,23 +617,28 @@ def _check_database(path: Path, *, archive_kind: ArchiveKind) -> set[str]:
             if _has_desk_recovery(connection):
                 tables.add("filing_desk_recovery")
             _database_schema(connection, tables)
-            return _check_desk_rows(connection, path.parent, archive_kind)
+            return _check_desk_rows(
+                connection, path.parent, path.parent.parent / "archive", archive_kind
+            )
     return set()
 
 
 def _check_desk_rows(
-    connection: sqlite3.Connection, state: Path, archive_kind: ArchiveKind
+    connection: sqlite3.Connection, state: Path, archive: Path, archive_kind: ArchiveKind
 ) -> set[str]:
     verified: dict[str, str] = {}
+    published_bindings: dict[str, set[str]] = {}
     for key, evidence, receipt_json in connection.execute(
         "SELECT receipt_hash, evidence_json, receipt_json FROM filing_desk_receipts"
     ):
-        packet = DeskPacket.model_validate_json(evidence)
+        packet, original_ids = decode_published_evidence(evidence)
         receipt = DeskReceipt.model_validate_json(receipt_json)
         if key in verified or key != receipt.receipt_hash:
             raise WorkspaceBackupError("A filing desk receipt does not match its index.")
         verify_desk_receipt(receipt, packet)
         verified[key] = canonical_sha256(packet)
+        if original_ids:
+            published_bindings[key] = set(original_ids)
     operations: set[str] = set()
     for operation, command_hash, receipt_hash in connection.execute(
         "SELECT operation_id, command_hash, receipt_hash FROM filing_desk_operations"
@@ -607,10 +654,17 @@ def _check_desk_rows(
             raise WorkspaceBackupError("A filing desk operation has an invalid receipt binding.")
         operations.add(operation)
     paths: set[str] = set()
+    indexed_bindings: dict[str, set[str]] = {}
     if _has_desk_recovery(connection):
         for recovery in iter_filing_desk_recoveries(connection):
             if recovery.packet.dataset_kind != archive_kind or recovery.journal_path in paths:
                 raise WorkspaceBackupError("A filing desk recovery has an invalid archive binding.")
+            try:
+                recovery.verify_archive(archive)
+            except (PITArchiveError, OSError, ValueError) as exc:
+                raise WorkspaceBackupError(
+                    "A filing desk source tool receipt failed verification."
+                ) from exc
             try:
                 final = DeskCheckpoint.inspect(
                     state / recovery.journal_path, recovery.packet, association=recovery.association
@@ -628,7 +682,11 @@ def _check_desk_rows(
                 raise WorkspaceBackupError(
                     "The filing desk journal does not match its indexed receipt."
                 )
+            if indexed is not None and recovery.source_tool_receipt is not None:
+                indexed_bindings.setdefault(indexed, set()).add(recovery.operation_id)
             paths.add(recovery.journal_path)
+    if published_bindings != indexed_bindings:
+        raise WorkspaceBackupError("Published filing source operations do not match their index.")
     return paths
 
 
@@ -772,9 +830,15 @@ def backup_workspace(
 def _copy_desk_journals(state: Path, staged_state: Path, budget: _Budget) -> set[str]:
     paths: set[str] = set()
     with closing(_readonly(staged_state / "filing-desk.sqlite", immutable=True)) as connection:
-        if not _has_desk_recovery(connection):
-            return paths
+        has_recovery = _has_desk_recovery(connection)
         with _open_root(state) as source:
+            unreserved = tuple(
+                unreserved_filing_desk_journals(connection, has_recovery_table=has_recovery)
+            )
+            if unreserved:
+                _check_unreserved_journals(source, unreserved)
+            if not has_recovery:
+                return paths
             for recovery in iter_filing_desk_recoveries(connection):
                 relative = recovery.journal_path
                 try:
@@ -787,6 +851,19 @@ def _copy_desk_journals(state: Path, staged_state: Path, budget: _Budget) -> set
                     ) from exc
                 paths.add(f"state/{relative}")
     return paths
+
+
+def _check_unreserved_journals(source: int, paths: tuple[str, ...]) -> None:
+    try:
+        with _open_directory(source, FILING_DESK_JOURNAL_DIRECTORY) as directory:
+            for path in paths:
+                try:
+                    os.stat(Path(path).name, dir_fd=directory, follow_symlinks=False)
+                except FileNotFoundError:
+                    continue
+                raise WorkspaceBackupError("A published filing review has an unindexed journal.")
+    except FileNotFoundError:
+        return
 
 
 def _write_manifest(stage: Path, manifest: _Manifest) -> None:

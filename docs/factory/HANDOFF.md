@@ -2,7 +2,7 @@
 
 The goal is **at least 95 independently substantiated points out of 100** for
 an AI investment research product. The current substantiated score is
-**15/100**. The existing work is on branch `codex/institutional-platform`,
+**30/100** after the exact C30 release checks. The existing work is on branch `codex/institutional-platform`,
 in draft PR #2 of `raghavbadhwar/AegisQuant`. Keep the goal active while
 release evidence or authorized access is outstanding.
 [Draft PR](https://github.com/raghavbadhwar/AegisQuant/pull/2) · [Frozen rubric](QUALIFICATION.md)
@@ -11,13 +11,13 @@ release evidence or authorized access is outstanding.
 
 | Area | Verified | Available | Evidence or remaining gap |
 |---|---:|---:|---|
-| Evidence and reproducibility | 0 | 20 | Acquire original filing bytes and acceptance metadata. Verify multiple issuers, source cells, historical replays, and material omissions. |
+| Evidence and reproducibility | 5 | 20 | Six exact original captures across three issuers, including an amendment. Broader form comparisons, sealed historical replay, and omission audit remain. |
 | Research and paper workflow | 5 | 15 | Independent browser and application scenarios passed. Observe five analyst teams completing matched tasks and measure repeat use. |
 | AI research quality | 5 | 20 | Pinned local Qwen inference retained model identity, usage and failures. Run blinded real cases, matched baselines and a prospective challenger. |
-| Bounded self-improvement | 0 | 20 | Policy lineage and rollback work on scripted observations. Qualify restored source-tool receipts, independent real holdouts, successive improvements and prospective outcomes. |
-| Real-world data coverage | 0 | 15 | CBO captures preserve exact first-party files and cutoffs. Qualify original filings, rights-cleared market history, corporate actions and execution data. |
+| Bounded self-improvement | 5 | 20 | Reviewed recovery binds original source-tool receipts through restored operations. Independent real holdouts, successive improvements and prospective outcomes remain. |
+| Real-world data coverage | 5 | 15 | SEC original filing acquisition and amendment handling passed. CBO captures preserve exact vintages. Rights-cleared market, corporate actions and execution validation remain. |
 | Deployment and operations | 5 | 10 | Locked setup, CI, workspace restore and receipt checks passed. Verify authenticated hosted access, tenant isolation, TLS and operational ownership. |
-| **Total** | **15** | **100** | **At least 95 points and all critical gates are required.** |
+| **Total** | **30** | **100** | **At least 95 points and all critical gates are required.** |
 
 Exact provenance, point-in-time eligibility, deterministic paper-only
 execution, human approval of promotion and exact release verification are
@@ -69,35 +69,33 @@ unemployment. The six observations share two quarters, and the exact CSVs
 became eligible after those quarters.
 [CBO archive and reproducible comparison](evidence/cbo-vintages/)
 
-## C29 original filing checkpoint
+## C29 and C30 original filing checkpoints
 
-Independent review approved the first-party original capture across Apple,
-Caterpillar and Tesla, including an annual amendment. It supports 5 more points
-for evidence and reproducibility and 5 more for real-world data coverage once
-the exact C29 release checks pass. The PR records the release check status.
-The original-primary mode is opt-in. C30 will make original-source archives
-portable through the terminal's quiesced workspace backup and bind the
-deterministic source result to the recoverable journal.
-[Original filing evidence](evidence/original-sec-primary/) ·
-[C30 contract](../../tools/software-factory/qualification/original-sec-workspace.md)
+C29 captures original SEC sources, pins both first receipt hashes, and verifies
+the extraction offline. C30 binds the source-tool receipt to the frozen model
+packet and recovery journal. The original submission, primary and both
+receipts survive verified workspace backup and restore. Independent review
+also verified corruption and downgrade rejection. Check the PR's exact
+release receipts for the release gate and award publication.
+[Source evidence](evidence/original-sec-primary/) ·
+[Restore evidence](evidence/original-sec-workspace/)
 
 ## Continue the campaign
 
 1. Start from the draft PR branch. Read `AGENTS.md`, the frozen rubric and
    the evidence log. Confirm the exact remote commit before editing.
-2. C28 verifies response loss and final receipt lookup against the API and
-   explicit restart against an injected conflict. Exercise the combined browser
-   and quiesced restore across a server restart and bind source-tool receipts
-   to the restored operation.
+2. Resume with broader annual comparisons. The eligible Tesla FY2023 and
+   FY2024 10-K pair abstained with `fiscal_quarter_unavailable`. Preserve
+   quarterly metrics while adding an audited annual window.
+   [Annual comparison contract](../../tools/software-factory/qualification/annual-filing-comparisons.md)
 3. Use C29 original captures and record rights for acquisition, retention and model disclosure. Freeze issuer-disjoint
    packets and independent labels before tuning or evaluation. Run the
    deterministic baseline, incumbent, challenger and native comparator on
    identical packet and cutoff hashes. Archive accuracy, critical omissions,
    abstention, latency, usage, failures, uncertainty and case-level regressions.
-4. Bind the deterministic filing-evidence tool's request, raw receipt and
-   derived packet to the restored operation. Audit the restore before awarding
-   the recovery row. Then run preregistered prospective outcomes and
-   independently approved candidate releases with rollback.
+4. Run preregistered prospective outcomes and independently approved
+   candidate releases on fresh real holdouts. Preserve rollback and the C30
+   original-source tool proof in each restored run.
 5. Qualify rights-cleared execution and market history. Run the five-team pilot
    and hosted authorization and isolation checks. Store the verified evidence
    with exact release records and score against the existing rubric.
