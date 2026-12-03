@@ -1,6 +1,6 @@
 {
   "ticket": "C17-failure-scoring",
-  "base": "50f231971eb6b99f6d7cd9fae4c34c5e9b744fc8",
+  "base": "db9c5984fa4a376327a128727689b1702c0364ed",
   "contract": "failure-scoring.md",
   "sources": "sources.json",
   "public_question": "How do independent replay and reporting preserve a paired evaluation?",

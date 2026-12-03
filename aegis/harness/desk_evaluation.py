@@ -320,7 +320,8 @@ def score_desk_answer(
         route_status=route_status,
         attempts=attempts,
         matches_reference=(
-            answer.status == expected_status
+            route_status != "failed"
+            and answer.status == expected_status
             and len(grounded_finding_texts) == len(answer.findings)
             and set(grounded_finding_texts) == set(case.reference_findings)
         ),
@@ -345,10 +346,11 @@ def _summarize(method_id: str, cases: Sequence[DeskCaseScore]) -> DeskMethodScor
         row.requested_evidence_recall for row in cases if row.requested_evidence_recall is not None
     ]
     expected_abstentions = sum(row.expected_status == "abstained" for row in cases)
-    observed_abstentions = sum(row.answer.status == "abstained" for row in cases)
-    appropriate = sum(
-        row.answer.status == "abstained" and row.expected_status == "abstained" for row in cases
+    observed = tuple(
+        row for row in cases if row.route_status != "failed" and row.answer.status == "abstained"
     )
+    observed_abstentions = len(observed)
+    appropriate = sum(row.expected_status == "abstained" for row in observed)
     return DeskMethodScores(
         method_id=method_id,
         cases=tuple(cases),
