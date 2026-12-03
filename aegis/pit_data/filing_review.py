@@ -1,4 +1,4 @@
-"""Source-linked quarterly comparison of two already archived SEC primary filings."""
+"""Source-linked fiscal period comparison of two archived SEC primary filings."""
 
 from __future__ import annotations
 
@@ -18,12 +18,17 @@ from aegis.contracts import FilingFact, RawDocumentReceipt, canonical_sha256
 
 from .archive import PITArchiveError, read_artifact_ledger
 from .filing_change import (
+    _ANNUAL_FORMS,
     _CONCEPTS,
+    _FISCAL_QUARTERS,
     _INPUTS,
+    _SUPPORTED_FORMS,
     ContextFact,
+    FiscalPeriod,
     Metric,
     MetricChange,
     Observation,
+    _annual_window,
     _observation,
     _Unsupported,
     compare_filing_metric,
@@ -51,7 +56,6 @@ _FINANCE_EXCLUSION = re.compile(
 )
 _METRICS: tuple[Metric, ...] = ("gross_margin_pct", "inventory_balance", "net_trade_receivables")
 FilingSide = Literal["previous", "current"]
-FiscalQuarter = Literal["Q1", "Q2", "Q3", "Q4"]
 
 
 class FilingSourceCell(BaseModel):
@@ -84,7 +88,7 @@ class FilingMetricObservation(BaseModel):
 
 
 class FilingComparison(BaseModel):
-    """Consolidated quarter changes and their exact source cells."""
+    """Consolidated fiscal-period changes and their exact source cells."""
 
     model_config = ConfigDict(frozen=True)
 
@@ -185,23 +189,52 @@ def _qname(value: str, namespaces: dict[str, str]) -> tuple[str, str]:
     return (namespaces.get(prefix, ""), local) if separator else ("", prefix)
 
 
-def _fiscal_focus(root: ET.Element, namespaces: dict[str, str]) -> tuple[int, FiscalQuarter]:
-    focus: dict[str, set[str]] = {}
+def _fiscal_focus(
+    root: ET.Element,
+    namespaces: dict[str, str],
+    contexts: dict[str, tuple[date | None, date]],
+    form: str,
+    *,
+    annual_comparisons: bool,
+) -> tuple[int, FiscalPeriod, date | None]:
+    focus: dict[str, set[tuple[str, str]]] = {}
     for node in root.iter():
         if node.tag not in {f"{prefix}nonNumeric" for prefix in _INLINE}:
             continue
         namespace, name = _qname(node.get("name", ""), namespaces)
-        if _DEI.fullmatch(namespace):
-            focus.setdefault(name, set()).add("".join(node.itertext()).strip())
-    years = focus.get("DocumentFiscalYearFocus", set())
-    quarters = focus.get("DocumentFiscalPeriodFocus", set())
-    if len(years) != 1 or len(quarters) != 1:
+        if _DEI.fullmatch(namespace) and name in {
+            "DocumentFiscalYearFocus",
+            "DocumentFiscalPeriodFocus",
+        }:
+            focus.setdefault(name, set()).add(
+                ("".join(node.itertext()).strip(), node.get("contextRef", ""))
+            )
+    year_focus = focus.get("DocumentFiscalYearFocus", set())
+    period_focus = focus.get("DocumentFiscalPeriodFocus", set())
+    years = {value for value, _ in year_focus}
+    periods = {value for value, _ in period_focus}
+    if len(years) != 1 or len(periods) != 1:
         raise _UnsupportedFiling("fiscal_quarter_unavailable")
     year = next(iter(years))
-    quarter = next(iter(quarters))
-    if not re.fullmatch(r"(?:19|20|21)\d{2}", year) or quarter not in {"Q1", "Q2", "Q3", "Q4"}:
+    period = next(iter(periods))
+    if not re.fullmatch(r"(?:19|20|21)\d{2}", year):
         raise _UnsupportedFiling("fiscal_quarter_unavailable")
-    return int(year), cast(FiscalQuarter, quarter)
+    if period in _FISCAL_QUARTERS:
+        return int(year), cast(FiscalPeriod, period), None
+    if period != "FY" or not annual_comparisons:
+        raise _UnsupportedFiling("fiscal_quarter_unavailable")
+    if form not in _ANNUAL_FORMS:
+        raise _UnsupportedFiling("fiscal_year_requires_annual_filing")
+    references = {reference for _, reference in year_focus | period_focus}
+    if not references <= contexts.keys():
+        raise _UnsupportedFiling("fiscal_year_window_unavailable")
+    windows = {contexts[reference] for reference in references}
+    if len(windows) != 1:
+        raise _UnsupportedFiling("fiscal_year_window_unavailable")
+    start, end = next(iter(windows))
+    if not _annual_window(start, end):
+        raise _UnsupportedFiling("fiscal_year_window_unavailable")
+    return int(year), "FY", start
 
 
 def _context(node: ET.Element, cik: str, report_end: date) -> tuple[date | None, date] | None:
@@ -284,23 +317,18 @@ def _value(node: ET.Element, namespaces: dict[str, str]) -> Decimal | None:
 
 
 def _filing_cells(
-    lake: Path, artifact: PITArtifact
-) -> tuple[tuple[ContextFact, FilingSourceCell], ...]:
+    lake: Path, artifact: PITArtifact, *, annual_comparisons: bool
+) -> tuple[FiscalPeriod, tuple[tuple[ContextFact, FilingSourceCell], ...]]:
     filed_at = artifact.filed_at
     accepted_at = artifact.accepted_at
     accession = artifact.accession
     form = artifact.form
     if filed_at is None or accepted_at is None:
         raise _UnsupportedFiling("verified_acceptance_time_unavailable")
-    if (
-        artifact.period_end is None
-        or not accession
-        or form not in {"10-Q", "10-Q/A", "10-K", "10-K/A"}
-    ):
+    if artifact.period_end is None or not accession or form not in _SUPPORTED_FORMS:
         raise _UnsupportedFiling("quarterly_filing_metadata_unavailable")
     body, url, cik = _source(lake, artifact)
     root, namespaces = _tree(body)
-    year, quarter = _fiscal_focus(root, namespaces)
     report_end = artifact.period_end.date()
     parent_of = {child: node for node in root.iter() for child in node}
     multiplicity = Counter(node.get("id") for node in root.iter())
@@ -318,6 +346,9 @@ def _filing_cells(
             currency = node.findtext(f"{_XBRLI}measure", "")
             if _qname(currency, namespaces) == ("http://www.xbrl.org/2003/iso4217", "USD"):
                 units.add(node_id)
+    year, fiscal_period, annual_start = _fiscal_focus(
+        root, namespaces, contexts, form, annual_comparisons=annual_comparisons
+    )
 
     output: dict[tuple[str, date | None, date, Decimal], tuple[ContextFact, FilingSourceCell]] = {}
     candidates = sorted(
@@ -352,7 +383,10 @@ def _filing_cells(
         ):
             continue
         start, end = period
-        key = (concept, start, end, value)
+        # The same annual total may be tagged with multiple canonical revenue
+        # aliases. A conflicting value still reaches the ambiguity check.
+        role = _CONCEPTS[concept] if fiscal_period == "FY" else concept
+        key = (role, start, end, value)
         if key in output:
             continue
         coordinate = "#" + anchor
@@ -367,7 +401,7 @@ def _filing_cells(
             period_start=start,
             period_end=end,
             fiscal_year=year,
-            fiscal_period=quarter,
+            fiscal_period=fiscal_period,
             form=form,
             accession_number=accession,
             filed_at=filed_at,
@@ -378,7 +412,7 @@ def _filing_cells(
             revision=0,
         )
         output[key] = (
-            ContextFact(fact, f"sec:{cik}", ()),
+            ContextFact(fact, f"sec:{cik}", (), fiscal_year_start=annual_start),
             FilingSourceCell(
                 fact_id=fact_id,
                 artifact_id=artifact.artifact_id,
@@ -394,7 +428,7 @@ def _filing_cells(
                 source_url=url + coordinate,
             ),
         )
-    return tuple(output.values())
+    return fiscal_period, tuple(output.values())
 
 
 def _metric_facts(
@@ -405,18 +439,31 @@ def _metric_facts(
         context
         for context, _ in cells
         if _CONCEPTS[context.fact.concept.removeprefix("us-gaap:")] in inputs
-        and (
-            84 <= (context.fact.period_end - context.fact.period_start).days + 1 <= 98
-            if metric == "gross_margin_pct" and context.fact.period_start is not None
-            else metric != "gross_margin_pct" and context.fact.period_start is None
-        )
+        and _metric_period_matches(context, metric)
     )
 
 
+def _metric_period_matches(context: ContextFact, metric: Metric) -> bool:
+    fact = context.fact
+    start = fact.period_start
+    if metric != "gross_margin_pct":
+        return start is None
+    if start is None:
+        return False
+    if fact.fiscal_period == "FY":
+        return start == context.fiscal_year_start
+    return 84 <= (fact.period_end - start).days + 1 <= 98
+
+
 def compare_archived_filings(
-    root: str | Path, previous_accession: str, current_accession: str, *, as_of: datetime
+    root: str | Path,
+    previous_accession: str,
+    current_accession: str,
+    *,
+    as_of: datetime,
+    annual_comparisons: bool = True,
 ) -> FilingComparison:
-    """Reopen two filings offline and compare visible same-quarter consolidated cells."""
+    """Reopen two filings offline and compare eligible consolidated fiscal periods."""
     if as_of.utcoffset() is None:
         raise ValueError("as_of must be timezone-aware")
     if not (
@@ -451,8 +498,10 @@ def compare_archived_filings(
             raise _UnsupportedFiling("input_after_cutoff")
         if previous.security_id != current.security_id:
             raise _UnsupportedFiling("issuer_mismatch")
-        older = _filing_cells(lake, previous)
-        newer = _filing_cells(lake, current)
+        old_period, older = _filing_cells(lake, previous, annual_comparisons=annual_comparisons)
+        new_period, newer = _filing_cells(lake, current, annual_comparisons=annual_comparisons)
+        if (old_period == "FY") != (new_period == "FY"):
+            raise _UnsupportedFiling("mixed_fiscal_period_basis")
         compared = []
         for metric in _METRICS:
             prior_facts = _metric_facts(older, metric)

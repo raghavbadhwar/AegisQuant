@@ -1,0 +1,16 @@
+{
+  "ticket": "C31-annual-filing-comparisons",
+  "base": "77e00e3dfb263843f1a277e4da5d61453f804813",
+  "decision": "approve",
+  "backend_candidate_sha256": "9a84d4dd2eea806f149c0faf0666c03552c235901fb43274c2ddf553a4472f3e",
+  "backend_git_patch_sha256": "8254828bc8864976585dd2e58581cb6023dbf2c851cc7976cd6b3532fcd85bd9",
+  "backend_acceptance_sha256": "dfbbe14e49f97d2a8fe699c6c98420e70c3ad4a4a71998a1c59c85db231ad0fc",
+  "sealed_backend_cases": 5,
+  "browser_source_patch_sha256": "53b087b7dea1aacebdcd302e132702302738025c6540ea0c1395c0dd2ee0298b",
+  "rejected_browser_source_patch_sha256": "6c8b56144edaa15e8d49be29fd2decb199d6258eb444f484114b9c91d2c38fb3",
+  "independent_scoped_checks_passed": 8,
+  "real_issuer_pairs": 4,
+  "reviewed_award_once_exact_release_passes": {
+    "evidence_and_reproducibility_representative_filing_comparisons": 5
+  }
+}

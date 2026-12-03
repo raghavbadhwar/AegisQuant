@@ -121,7 +121,8 @@ test("compares captured filing cells, enforces the cutoff, and exports citations
   await expect(previous).toHaveValue("0000000001-24-000001");
   await current.fill("0000000001-25-000001");
   await compare.click();
-  await expect(changes.getByText("Input after cutoff", { exact: true })).toHaveCount(3);
+  await expect(page.getByRole("table", { name: "Filing changes", exact: true })
+    .getByText("Input after cutoff", { exact: true })).toHaveCount(3);
   await expect(cells).toHaveCount(0);
 
   await cutoff.fill("2025-08-02T00:00:00Z");

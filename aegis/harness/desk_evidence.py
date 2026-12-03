@@ -65,6 +65,7 @@ def filing_desk_packet(
     as_of: datetime,
     question: str,
     dataset_kind: Literal["synthetic", "archived"],
+    annual_comparisons: bool = True,
 ) -> DeskPacket:
     """Use point-in-time source cells and their verified filing comparisons.
 
@@ -74,7 +75,9 @@ def filing_desk_packet(
     if dataset_kind not in {"synthetic", "archived"}:
         raise ValueError("filing desk dataset kind must identify an archive or synthetic fixture")
 
-    comparison = compare_archived_filings(root, previous, current, as_of=as_of)
+    comparison = compare_archived_filings(
+        root, previous, current, as_of=as_of, annual_comparisons=annual_comparisons
+    )
     baseline = explain_filing_comparison(comparison)
     cited = dict.fromkeys(
         source_id for claim in baseline.claims for source_id in claim.evidence_ids

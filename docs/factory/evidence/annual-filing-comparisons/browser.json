@@ -1,0 +1,42 @@
+{
+  "browser": "156.0.8078.79",
+  "cases": [
+    {
+      "ticker": "TSLA",
+      "previous": "0001628280-24-002390",
+      "current": "0001628280-25-003063",
+      "cutoff": "2025-01-31T00:00:00Z",
+      "label": "Annual filing changes",
+      "source_rows": 6,
+      "comparison_response_sha256": "b701a5848ad1161a7e775443f9b559775a289a2a1f459c9d195f7a18df97cfe0"
+    },
+    {
+      "ticker": "KO",
+      "previous": "0000021344-24-000009",
+      "current": "0000021344-25-000011",
+      "cutoff": "2025-02-21T00:00:00Z",
+      "label": "Annual filing changes",
+      "source_rows": 8,
+      "comparison_response_sha256": "8298a202dace8c23cf1897830c77aaaa0e17591704a7b3642625ab8ac43ca8a1"
+    },
+    {
+      "ticker": "AAPL",
+      "previous": "0000320193-24-000081",
+      "current": "0000320193-25-000073",
+      "cutoff": "2025-08-02T00:00:00Z",
+      "label": "Quarterly filing changes",
+      "source_rows": 6,
+      "comparison_response_sha256": "edeffbb839b87ff9922ffa226a0e2413de1e60613ff4a1227776ef3651fce245"
+    },
+    {
+      "ticker": "CAT",
+      "previous": "0000018230-24-000045",
+      "current": "0000018230-25-000040",
+      "cutoff": "2025-08-07T00:00:00Z",
+      "label": "Quarterly filing changes",
+      "source_rows": 2,
+      "comparison_response_sha256": "73eddb4a6d629e0069a64fd4ae9184d114df5b4775d6b57424b5a5c5a8968c4f"
+    }
+  ],
+  "errors": []
+}

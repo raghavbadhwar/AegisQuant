@@ -370,3 +370,15 @@ independent review approved five more points for recoverable stage and tool
 receipts and auditable restoration after exact C30 release verification.
 The draft PR records the release checks for the **30/100** checkpoint.
 [Recovery evidence](evidence/original-sec-workspace/)
+
+
+### Representative original filing comparisons
+
+C31 extends the audit to original annual filings for Tesla and Coca-Cola.
+Together with the Apple and Caterpillar quarters, the cases cover two
+SEC forms, four sectors, and six fiscal period ends. Independent review
+confirmed exact operands, ambiguous and missing field treatment, and
+eligibility at the pinned cutoffs. It approved five points for representative
+comparisons once exact C31 release verification passes. The draft PR records
+the corresponding **35/100** checkpoint.
+[Annual and quarterly audit](evidence/annual-filing-comparisons/)

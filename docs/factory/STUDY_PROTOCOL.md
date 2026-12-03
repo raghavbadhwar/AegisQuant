@@ -2,7 +2,8 @@
 
 This draft records the study design for independent review before recruitment or
 case selection. The qualification rubric governs point awards. The Apple,
-Caterpillar, and NVIDIA development packets are excluded from the primary holdout.
+Caterpillar, Coca-Cola, NVIDIA, and Tesla development issuers are excluded
+from the primary holdout.
 [Qualification gates](QUALIFICATION.md)
 
 ## Freeze the filing benchmark

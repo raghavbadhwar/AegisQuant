@@ -50,11 +50,12 @@ export const shortDate = (value: string) => value.slice(0, 10)
 export const money = (value: string | number) => new Intl.NumberFormat('en-US', {style: 'currency', currency: 'USD'}).format(Number(value))
 export const percent = (value: number) => new Intl.NumberFormat('en-US', {style: 'percent', maximumFractionDigits: 2}).format(value)
 
-type FilingObservation = {value: string; value_unit: string; start: string | null; end: string; source_ids: string[]}
+type FilingObservation = {value: string; value_unit: string; start: string | null; end: string; source_ids: string[]; fiscal_quarter: 'FY' | 'Q1' | 'Q2' | 'Q3' | 'Q4'}
 export type ArchivedReview = {
   comparison: {
     as_of: string;
     changes: {metric: string; status: string; reason: string | null; previous: FilingObservation | null; current: FilingObservation | null; delta: string | null; delta_unit: string | null}[];
+    observations?: {observation: FilingObservation}[];
     source_cells: {fact_id: string; label: string; value: string; unit: string; period_end: string; source_url: string; raw_content_hash: string}[];
   };
   explanation: {status: string; claims: {text: string; evidence_ids: string[]}[]; withheld: {metric: string; reason: string}[]};

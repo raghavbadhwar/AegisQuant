@@ -13,3 +13,8 @@ quarterly outputs and explicit reasons for missing or incomparable values.
 Before broader form/sector credit, independently audit values and omissions
 across annual and quarterly originals, keeping these development issuers out
 of the primary blinded model holdout.
+
+Version new deterministic filing projections. Reopen C30 source-tool
+receipts with their original quarterly-only projection so that an existing
+annual request's archived abstention and journal remain valid. A fresh
+operation can run the new annual comparison on the same source pair.

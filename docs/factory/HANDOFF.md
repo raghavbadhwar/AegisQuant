@@ -2,7 +2,7 @@
 
 The goal is **at least 95 independently substantiated points out of 100** for
 an AI investment research product. The current substantiated score is
-**30/100** after the exact C30 release checks. The existing work is on branch `codex/institutional-platform`,
+**35/100** after the exact C31 release checks. The existing work is on branch `codex/institutional-platform`,
 in draft PR #2 of `raghavbadhwar/AegisQuant`. Keep the goal active while
 release evidence or authorized access is outstanding.
 [Draft PR](https://github.com/raghavbadhwar/AegisQuant/pull/2) · [Frozen rubric](QUALIFICATION.md)
@@ -11,13 +11,13 @@ release evidence or authorized access is outstanding.
 
 | Area | Verified | Available | Evidence or remaining gap |
 |---|---:|---:|---|
-| Evidence and reproducibility | 5 | 20 | Six exact original captures across three issuers, including an amendment. Broader form comparisons, sealed historical replay, and omission audit remain. |
+| Evidence and reproducibility | 10 | 20 | Exact original captures, amendments, and independently audited 10-K and 10-Q comparisons across four issuers. Sealed historical replay and omission audit remain. |
 | Research and paper workflow | 5 | 15 | Independent browser and application scenarios passed. Observe five analyst teams completing matched tasks and measure repeat use. |
 | AI research quality | 5 | 20 | Pinned local Qwen inference retained model identity, usage and failures. Run blinded real cases, matched baselines and a prospective challenger. |
 | Bounded self-improvement | 5 | 20 | Reviewed recovery binds original source-tool receipts through restored operations. Independent real holdouts, successive improvements and prospective outcomes remain. |
 | Real-world data coverage | 5 | 15 | SEC original filing acquisition and amendment handling passed. CBO captures preserve exact vintages. Rights-cleared market, corporate actions and execution validation remain. |
 | Deployment and operations | 5 | 10 | Locked setup, CI, workspace restore and receipt checks passed. Verify authenticated hosted access, tenant isolation, TLS and operational ownership. |
-| **Total** | **30** | **100** | **At least 95 points and all critical gates are required.** |
+| **Total** | **35** | **100** | **At least 95 points and all critical gates are required.** |
 
 Exact provenance, point-in-time eligibility, deterministic paper-only
 execution, human approval of promotion and exact release verification are
@@ -80,14 +80,23 @@ release receipts for the release gate and award publication.
 [Source evidence](evidence/original-sec-primary/) ·
 [Restore evidence](evidence/original-sec-workspace/)
 
+## C31 audited comparison checkpoint
+
+Annual comparisons now distinguish full-year windows from quarter and
+year-to-date values. An independent reviewer audited two annual and two
+quarterly pairs across four sectors. C31 preserves existing tool receipts by
+replaying their original projection, and new receipts identify the updated
+projection. This supports five more points after the exact release verifies.
+[Comparison evidence](evidence/annual-filing-comparisons/)
+
 ## Continue the campaign
 
 1. Start from the draft PR branch. Read `AGENTS.md`, the frozen rubric and
    the evidence log. Confirm the exact remote commit before editing.
-2. Resume with broader annual comparisons. The eligible Tesla FY2023 and
-   FY2024 10-K pair abstained with `fiscal_quarter_unavailable`. Preserve
-   quarterly metrics while adding an audited annual window.
-   [Annual comparison contract](../../tools/software-factory/qualification/annual-filing-comparisons.md)
+2. Seal a historical replay of the audited annual and quarterly original
+   filings. Prove offline byte-identical results and bind each comparison to
+   its exact build, cutoff, original sources and source cells.
+   [Audited annual and quarterly cases](evidence/annual-filing-comparisons/)
 3. Use C29 original captures and record rights for acquisition, retention and model disclosure. Freeze issuer-disjoint
    packets and independent labels before tuning or evaluation. Run the
    deterministic baseline, incumbent, challenger and native comparator on

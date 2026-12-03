@@ -1,4 +1,4 @@
-"""Comparable as-filed changes for three quarterly industrial-company metrics."""
+"""Comparable as-filed changes for three consolidated company metrics."""
 
 from __future__ import annotations
 
@@ -11,6 +11,10 @@ from typing import Literal
 from aegis.contracts import FilingFact
 
 Metric = Literal["gross_margin_pct", "inventory_balance", "net_trade_receivables"]
+FiscalPeriod = Literal["Q1", "Q2", "Q3", "Q4", "FY"]
+_FISCAL_QUARTERS = frozenset({"Q1", "Q2", "Q3", "Q4"})
+_ANNUAL_FORMS = frozenset({"10-K", "10-K/A"})
+_SUPPORTED_FORMS = _ANNUAL_FORMS | {"10-Q", "10-Q/A"}
 _CONCEPTS: dict[str, str] = {
     "GrossProfit": "gross_profit",
     "Revenues": "net_sales",
@@ -33,6 +37,7 @@ class ContextFact:
     fact: FilingFact
     issuer_id: str
     dimensions: tuple[tuple[str, str], ...] | None
+    fiscal_year_start: date | None = None
 
 
 @dataclass(frozen=True)
@@ -64,6 +69,10 @@ class _Unsupported(ValueError):
     """A safe comparison cannot be made from the supplied source cells."""
 
 
+def _annual_window(start: date | None, end: date) -> bool:
+    return start is not None and 364 <= (end - start).days + 1 <= 371
+
+
 def _observation(metric: Metric, packet: Sequence[ContextFact], cutoff: datetime) -> Observation:
     expected = _INPUTS[metric]
     chosen: dict[str, ContextFact] = {}
@@ -77,9 +86,14 @@ def _observation(metric: Metric, packet: Sequence[ContextFact], cutoff: datetime
             raise _Unsupported("unverified_consolidated_context")
         if f.statement_scope != "continuing_operations" or f.is_one_time:
             raise _Unsupported("unsupported_accounting_scope")
-        if f.form not in {"10-Q", "10-Q/A", "10-K", "10-K/A"}:
+        if f.form not in _SUPPORTED_FORMS:
             raise _Unsupported("unsupported_form")
-        if f.fiscal_period not in {"Q1", "Q2", "Q3", "Q4"}:
+        if f.fiscal_period == "FY":
+            if f.form not in _ANNUAL_FORMS or not _annual_window(
+                cell.fiscal_year_start, f.period_end
+            ):
+                raise _Unsupported("fiscal_year_window_unavailable")
+        elif f.fiscal_period not in _FISCAL_QUARTERS:
             raise _Unsupported("not_a_fiscal_quarter")
         if f.unit != "USD":
             raise _Unsupported("unsupported_denomination")
@@ -109,13 +123,17 @@ def _observation(metric: Metric, packet: Sequence[ContextFact], cutoff: datetime
             f.period_end,
             f.fiscal_year,
             f.fiscal_period,
+            entry.fiscal_year_start,
         )
         for entry, f in zip(selected, facts, strict=True)
     }
     if len(contexts) != 1:
         raise _Unsupported("inconsistent_input_context")
     if metric == "gross_margin_pct":
-        if (
+        if base.fiscal_period == "FY":
+            if base.period_start != first.fiscal_year_start:
+                raise _Unsupported("not_the_full_fiscal_year")
+        elif (
             base.period_start is None
             or not 84 <= (base.period_end - base.period_start).days + 1 <= 98
         ):
@@ -150,7 +168,7 @@ def compare_filing_metric(
     *,
     as_of: datetime,
 ) -> MetricChange:
-    """Compare eligible YoY fiscal quarters and return an explicit unsupported state."""
+    """Compare eligible fiscal years or same-quarter periods year over year."""
     if metric not in _INPUTS:
         raise ValueError("unknown metric")
     if as_of.utcoffset() is None:
@@ -161,14 +179,26 @@ def compare_filing_metric(
             new = _observation(metric, current, as_of)
             if old.issuer_id != new.issuer_id:
                 raise _Unsupported("issuer_mismatch")
-            if old.fiscal_quarter != new.fiscal_quarter or new.fiscal_year != old.fiscal_year + 1:
-                raise _Unsupported("not_same_quarter_year_over_year")
-            if not 350 <= (new.end - old.end).days <= 380:
-                raise _Unsupported("incomparable_calendar")
-            if old.start is not None and new.start is not None:
-                duration_change = (new.end - new.start) - (old.end - old.start)
-                if abs(duration_change.days) > 3:
-                    raise _Unsupported("incomparable_quarter_length")
+            if (old.fiscal_quarter == "FY") != (new.fiscal_quarter == "FY"):
+                raise _Unsupported("mixed_fiscal_period_basis")
+            if old.fiscal_quarter == "FY":
+                if new.fiscal_year != old.fiscal_year + 1:
+                    raise _Unsupported("not_consecutive_fiscal_years")
+                new_start = current[0].fiscal_year_start
+                if new_start is None or (new_start - old.end).days != 1:
+                    raise _Unsupported("incomparable_fiscal_year_windows")
+            else:
+                if (
+                    old.fiscal_quarter != new.fiscal_quarter
+                    or new.fiscal_year != old.fiscal_year + 1
+                ):
+                    raise _Unsupported("not_same_quarter_year_over_year")
+                if not 350 <= (new.end - old.end).days <= 380:
+                    raise _Unsupported("incomparable_calendar")
+                if old.start is not None and new.start is not None:
+                    duration_change = (new.end - new.start) - (old.end - old.start)
+                    if abs(duration_change.days) > 3:
+                        raise _Unsupported("incomparable_quarter_length")
             if set(old.source_ids).intersection(new.source_ids):
                 raise _Unsupported("duplicate_source_id")
         except _Unsupported as exc:

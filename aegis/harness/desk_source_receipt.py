@@ -18,6 +18,7 @@ from aegis.pit_data.sec_original import has_original_primary
 
 _Accession = Annotated[str, StringConstraints(pattern=r"^[0-9]{10}-[0-9]{2}-[0-9]{6}$")]
 _Question = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=600)]
+FilingToolReceiptVersion = Literal["aegis-filing-source-tool-v1", "aegis-filing-source-tool-v2"]
 
 
 class FilingToolRequest(BaseModel):
@@ -56,7 +57,7 @@ class FilingToolSource(BaseModel):
 class FilingToolReceipt(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    schema_version: Literal["aegis-filing-source-tool-v1"] = "aegis-filing-source-tool-v1"
+    schema_version: FilingToolReceiptVersion = "aegis-filing-source-tool-v2"
     request: FilingToolRequest
     sources: tuple[FilingToolSource, FilingToolSource]
     packet_sha256: Digest
@@ -81,7 +82,11 @@ def _capture(artifact: PITArtifact, accession: str) -> FilingToolSource:
 
 
 def filing_tool_receipt(
-    root: Path, request: FilingToolRequest, packet: DeskPacket
+    root: Path,
+    request: FilingToolRequest,
+    packet: DeskPacket,
+    *,
+    schema_version: FilingToolReceiptVersion = "aegis-filing-source-tool-v2",
 ) -> FilingToolReceipt | None:
     ledger = root / "normalized" / "artifact_ledger.jsonl"
     captures: dict[str, PITArtifact] = {}
@@ -106,6 +111,7 @@ def filing_tool_receipt(
         _source(root, previous)
         _source(root, current)
     return FilingToolReceipt(
+        schema_version=schema_version,
         request=request,
         sources=(
             _capture(previous, request.previous),
@@ -128,7 +134,7 @@ def verify_filing_tool_receipt(
         raise PITArchiveError(
             "Filing source tool receipt does not match the reserved request and packet."
         )
-    if filing_tool_receipt(root, request, packet) != receipt:
+    if filing_tool_receipt(root, request, packet, schema_version=receipt.schema_version) != receipt:
         raise PITArchiveError("Filing source tool receipt does not match the archived captures.")
     replay = filing_desk_packet(
         root,
@@ -137,6 +143,7 @@ def verify_filing_tool_receipt(
         as_of=request.as_of,
         question=request.question,
         dataset_kind=request.dataset_kind,
+        annual_comparisons=receipt.schema_version != "aegis-filing-source-tool-v1",
     )
     if canonical_sha256(replay) != receipt.packet_sha256:
         raise PITArchiveError(

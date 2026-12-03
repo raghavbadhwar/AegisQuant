@@ -151,6 +151,18 @@ function EvidencePanel({dossier}: {dossier: Dossier}) {
   </Panel>
 }
 
+function filingChangesLabel(comparison: ArchivedReview['comparison']): string {
+  const observations = [
+    ...(comparison.observations ?? []).map(item => item.observation),
+    ...comparison.changes.flatMap(item => [item.previous, item.current]),
+  ]
+  const annual = observations.some(item => item?.fiscal_quarter === 'FY')
+  const quarterly = observations.some(item => item?.fiscal_quarter && item.fiscal_quarter !== 'FY')
+  const mixed = comparison.changes.some(item => item.reason === 'mixed_fiscal_period_basis')
+  if (mixed || annual === quarterly) return 'Filing changes'
+  return annual ? 'Annual filing changes' : 'Quarterly filing changes'
+}
+
 function ArchivedFilings() {
   const [previous, setPrevious] = useState('')
   const [current, setCurrent] = useState('')
@@ -196,7 +208,7 @@ function ArchivedFilings() {
         <button onClick={() => setCurrent(filing.accession)}>Use as current</button></div>])}/>
       : <p>No archived filings are eligible at this cutoff.</p>)}
     {result && <>
-      <Table label="Quarterly filing changes" columns={['Metric', 'Previous', 'Current', 'Change']}
+      <Table label={filingChangesLabel(result.comparison)} columns={['Metric', 'Previous', 'Current', 'Change']}
         rows={result.comparison.changes.map(item => [title(item.metric), observation(item.previous), observation(item.current),
           item.delta === null ? title(item.reason ?? item.status) : plainDecimal(item.delta) + ' ' + title(item.delta_unit ?? '')])}/>
       <h3>Cited summary</h3>
