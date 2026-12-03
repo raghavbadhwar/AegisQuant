@@ -3,6 +3,7 @@
 The integration branch `codex/institutional-platform` starts at Cloud handoff commit
 `d005e921504e385d3cc65469cdbdea5f027eda57`. The [reconciled backlog](../codex-cloud/backlog.md)
 tracks delivery and the [component decisions](../codex-cloud/components.md) track architecture.
+The verified application checkpoint is `4378c9f9cc63304831e8e44556e837d894844c8b`.
 See [verification](VERIFICATION.md) for commands and [blocking dependencies](BLOCKERS.md) for scope.
 
 ## Integrated product workflows
