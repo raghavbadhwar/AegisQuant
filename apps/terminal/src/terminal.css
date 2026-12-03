@@ -181,6 +181,7 @@ details { border-top: 1px solid var(--rule); padding: .55rem 0 .15rem; }
 .run-count { color: var(--muted); font-size: .8rem; font-variant-numeric: tabular-nums; }
 .run-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .2rem .5rem; width: 100%; text-align: left; line-height: 1.35; }
 .run-card strong { overflow-wrap: anywhere; }
+.run-card code { color: var(--muted); text-align: right; }
 .run-card span:last-child { grid-column: 1 / -1; }
 .run-card[aria-current="true"] { border-color: #829ede; background: #eff4ff; }
 .run-chart { background: #142135; color: #e0e8f4; border-radius: 6px; padding: .65rem; }

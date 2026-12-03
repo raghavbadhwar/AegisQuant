@@ -192,6 +192,7 @@ function SavedRuns({catalog, run, busy, onOpen}: {
           <strong>{item.spec.tickers.join(', ')}</strong>
           <span>{percent(item.metrics.total_return)} net</span>
           <span>{title(item.spec.cadence)} · {item.spec.cost_multiplier}× costs</span>
+          <code>{item.run_id.slice(0, 8)}</code>
           <span>{item.spec.start} to {item.spec.end}</span>
         </button>
       </li>)}
@@ -203,6 +204,11 @@ const runPath = (id: string) => runRoute + '/' + encodeURIComponent(id)
 const runLabel = (run: RunSummary) => {
   const spec = run.spec
   return spec.tickers.join(', ') + ' · ' + title(spec.cadence) + ' · ' + spec.cost_multiplier + '× costs'
+}
+const comparisonLabel = (run: RunSummary) => {
+  const {tickers, start, cost_multiplier: costs} = run.spec
+  const universe = tickers.length > 2 ? tickers[0] + ' +' + (tickers.length - 1) : tickers.join(', ')
+  return universe + ' · ' + start + ' · ' + costs + '× · ' + run.run_id.slice(0, 8)
 }
 const dateTime = (timestamp: string) => new Date(timestamp).toISOString().slice(0, 16).replace('T', ' ') + ' UTC'
 
@@ -342,12 +348,12 @@ function CompareRuns({catalog}: {catalog: RunSummary[]}) {
         setBaseline(event.target.value)
         setComparison(null)
         setCurves(null)
-      }}>{catalog.map(item => <option key={item.run_id} value={item.run_id}>{runLabel(item)} · {item.spec.start}</option>)}</select></label>
+      }}>{catalog.map(item => <option key={item.run_id} value={item.run_id}>{comparisonLabel(item)}</option>)}</select></label>
       <label>Comparison run<select value={current} disabled={busy} onChange={event => {
         setCandidate(event.target.value)
         setComparison(null)
         setCurves(null)
-      }}>{catalog.map(item => <option key={item.run_id} value={item.run_id}>{runLabel(item)} · {item.spec.start}</option>)}</select></label>
+      }}>{catalog.map(item => <option key={item.run_id} value={item.run_id}>{comparisonLabel(item)}</option>)}</select></label>
       <button type="submit" disabled={busy || previous === current}>Compare saved runs</button>
     </form>
     <Status error={error} text={busy ? 'Loading saved runs…' : undefined}/>

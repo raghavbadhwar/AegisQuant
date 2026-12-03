@@ -116,6 +116,8 @@ test("runs and reopens a planned paper backtest, then compares a same-period cos
 
   await page.getByRole("combobox", { name: "Baseline run" }).selectOption(baseline);
   await page.getByRole("combobox", { name: "Comparison run" }).selectOption(challenger);
+  await expect(page.getByRole("combobox", { name: "Baseline run" }).locator("option:checked")).toContainText(baseline.slice(0, 8));
+  await expect(page.getByRole("combobox", { name: "Comparison run" }).locator("option:checked")).toContainText(challenger.slice(0, 8));
   const comparison = page.waitForResponse((response) =>
     new URL(response.url()).pathname === "/v1/workspace/comparison",
   );
