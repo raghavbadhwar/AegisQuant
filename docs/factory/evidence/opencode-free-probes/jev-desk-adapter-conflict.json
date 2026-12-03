@@ -1,0 +1,25 @@
+{
+  "content": "{\"accept\":false}",
+  "provider": "opencode-systemone",
+  "requested_model": "jev-1.13-free",
+  "actual_model": "jev-1.13-free",
+  "prompt_tokens": 456,
+  "completion_tokens": 40,
+  "total_tokens": null,
+  "response_hash": "06c1619d8b2949f95248f5130dd436d12e5d516e3d619cdcb1dd859c971439f6",
+  "transport_audit": {
+    "provenance": "system_one_response",
+    "reported_cost_usd": 0.0,
+    "reported_tokens": {
+      "input_tokens": 456,
+      "output_tokens": 40,
+      "billing_input": 456,
+      "billing_output": 40,
+      "billing_reasoning": 0,
+      "billing_cache_read": 0,
+      "billing_cache_write_5m": 0,
+      "billing_cache_write_1h": 0
+    },
+    "billing_source": "free"
+  }
+}

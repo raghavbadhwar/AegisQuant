@@ -1,0 +1,1 @@
+{"model":"jev-1.13-free","answers":{"support":{"type":"noul","noul":0.94}},"usage":{"input_tokens":288,"output_tokens":20,"cost":0,"opencode":{"billing_source":"free","list_cost":0,"tokens":{"input":288,"output":20,"reasoning":0,"cache_read":0,"cache_write_5m":0,"cache_write_1h":0}}}}

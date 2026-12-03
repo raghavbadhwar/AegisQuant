@@ -1,0 +1,34 @@
+{
+  "assistant_records": [
+    {
+      "agent": "probe",
+      "finish": null,
+      "model": "deepseek-v4.1-flash-free",
+      "provider": "opencode",
+      "role": "assistant"
+    }
+  ],
+  "binary_sha256": "aab0a58cd7fc5a1f17495b76c08e79989d331653d8b63156aca2f6e9e36d1173",
+  "catalog_api_base": "https://opencode.ai/inference/openai/v1",
+  "catalog_cost": {
+    "cache": {
+      "read": 0,
+      "write": 0
+    },
+    "input": 0,
+    "output": 0
+  },
+  "cli_version": "1.19.6",
+  "configured_model": {
+    "id": "deepseek-v4.1-flash-free",
+    "providerID": "opencode",
+    "variant": "low"
+  },
+  "exit_code": 137,
+  "finished_usage": null,
+  "hosted_rejection": "Free usage limit reached",
+  "jev_native_catalog_exit": 1,
+  "native_completed_events": 0,
+  "provider_charge": null,
+  "upstream_git_revision": "f4e363c8295fa90a03dddc451882fffe8fbce357"
+}

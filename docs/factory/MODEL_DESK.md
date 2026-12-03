@@ -111,14 +111,16 @@ their original packets.
 
 Use the Cloud secret settings to bind your OpenRouter key as `OPENROUTER_API_KEY`.
 Allow `openrouter.ai` on the host and choose a named `:free` variant that supports
-JSON responses. A catalog check in this Cloud environment confirmed zero prompt and
-completion prices and JSON support for the following variant.
-[Free model catalog](https://openrouter.ai/collections/free-models)
+JSON responses. The finance-and-accounting-sorted catalog returned NVIDIA
+Nemotron 3.5 Super VL first among seven verified named free text variants with
+JSON and output token controls. This is the initial fallback candidate. Live
+AegisQuant comparison requires a bound OpenRouter key.
+[OpenRouter model catalog API](https://openrouter.ai/docs/api/api-reference/models/get-models)
 
 ```bash
 unset AEGIS_DESK_BASE_URL AEGIS_DESK_EXPECTED_MODEL
 export AEGIS_DESK_PROVIDER=openrouter
-export AEGIS_DESK_MODEL=google/gemma-4-31b-it:free
+export AEGIS_DESK_MODEL=nvidia/nemotron-3.5-super-vl:free
 export AEGIS_DESK_RESPONSE_MODE=selection-v1
 ```
 
@@ -131,3 +133,59 @@ secret store. [OpenRouter routing controls](https://openrouter.ai/blog/insights/
 For a free-only run, use a workspace without separately billed provider keys.
 AegisQuant checks the reported upstream cost when available and requires
 verifiable zero upstream cost for explicitly reported BYOK requests.
+
+## OpenCode free research and decision models
+
+The operator-run Free OpenCode pair pins **DeepSeek V4.1 Flash Free** for evidence
+selection and **Jev 1.13 Free** for the typed review decision. Install the official
+OpenCode 1.19.6 CLI and point the runner at that executable. The DeepSeek
+request uses OpenCode's own noninteractive client. Jev runs through OpenCode's
+System One endpoint. Both stages receive the original research cutoff and
+eligible evidence. Citation verification still runs locally.
+[OpenCode model catalog](https://opencode.ai/docs/console/models/)
+
+```bash
+.venv/bin/python -m apps.opencode_desk run \
+  --opencode "$(command -v opencode)" --packet packet.json --out receipt.json
+.venv/bin/python -m apps.model_desk verify receipt.json --packet packet.json
+```
+
+The command starts one official DeepSeek invocation and withholds publication
+unless Jev accepts and the citations verify. The OpenCode client may retry
+within its bounded invocation. If OpenCode requires account authentication, bind
+the existing Console key as `OPENCODE_API_KEY` in Cloud secrets and add
+`--use-console-key`. Each mode pins the same free variants.
+
+Both provider calls require evidence authorized for OpenCode. The Cloud probe
+verified native Jev decisions at zero reported cost. The anonymous DeepSeek
+request reached the official service and exhausted its free quota before it
+produced a response. Signed-in completion and the paired live run remain to be
+verified. [Native probes](evidence/opencode-free-probes/)
+
+## OpenCode free research and decision models
+
+The operator-run Free OpenCode pair pins **DeepSeek V4.1 Flash Free** for evidence
+selection and **Jev 1.13 Free** for the typed review decision. Install the official
+OpenCode 1.19.6 CLI and point the runner at that executable. The DeepSeek
+request uses OpenCode's own noninteractive client. Jev runs through OpenCode's
+System One endpoint. Both stages receive the original research cutoff and
+eligible evidence. Citation verification still runs locally.
+[OpenCode model catalog](https://opencode.ai/docs/console/models/)
+
+```bash
+.venv/bin/python -m apps.opencode_desk run \
+  --opencode "$(command -v opencode)" --packet packet.json --out receipt.json
+.venv/bin/python -m apps.model_desk verify receipt.json --packet packet.json
+```
+
+The command starts one official DeepSeek invocation and withholds publication
+unless Jev accepts and the citations verify. The OpenCode client may retry
+within its bounded invocation. If OpenCode requires account authentication, bind
+the existing Console key as `OPENCODE_API_KEY` in Cloud secrets and add
+`--use-console-key`. Each mode pins the same free variants.
+
+Both provider calls require evidence authorized for OpenCode. The Cloud probe
+verified native Jev decisions at zero reported cost. The anonymous DeepSeek
+request reached the official service and exhausted its free quota before it
+produced a response. Signed-in completion and the paired live run remain to be
+verified. [Native probes](evidence/opencode-free-probes/)

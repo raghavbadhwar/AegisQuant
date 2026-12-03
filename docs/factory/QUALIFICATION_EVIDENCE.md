@@ -176,3 +176,27 @@ isolated application tests. Patch SHA-256
 The OpenRouter catalog is reachable from this Cloud environment. The catalog
 reported `google/gemma-4-31b-it:free` at zero input and output price with JSON
 support. Authenticated model quality and account billing have yet to be tested.
+
+### OpenCode free analyst and decision reviewer
+
+OpenCode's live catalog confirmed zero input and output pricing for
+`deepseek-v4.1-flash-free` and `jev-1.13-free`. The official CLI reached
+DeepSeek, and OpenCode reported that the anonymous free limit had been reached.
+The request did not produce an answer or completed billing record. The Jev
+System One endpoint completed two anonymous synthetic decisions. The application
+adapter independently withheld a conflicting synthetic proposal and verified
+the exact free model, zero reported cost and native usage. These probes did
+not complete a paired live DeepSeek/Jev run. [Recorded probes](evidence/opencode-free-probes/)
+
+The OpenRouter fallback screen checked named `:free` variants ordered by the
+catalog's finance and accounting benchmark, checked zero input and output
+price, and required JSON mode and output token controls. NVIDIA Nemotron 3.5
+Super VL was first of seven matching variants. It is the initial fallback
+candidate pending a same-packet live quality comparison.
+[OpenRouter catalog sorting and filters](https://openrouter.ai/docs/api/api-reference/models/get-models)
+
+C21 passed 29 sealed acceptance cases, ten independent repair probes, Ruff,
+mypy and 444 isolated application tests. C21 validates native free usage and
+requires stored transport provenance to match role, exact model identity and
+reported token counts. It preserves the legacy receipt format. Patch SHA-256
+`4252d8b837935c6a4c481409a2a63dafc146b67c43de7f5fda49afb795ea8817`.
