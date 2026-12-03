@@ -382,3 +382,14 @@ eligibility at the pinned cutoffs. It approved five points for representative
 comparisons once exact C31 release verification passes. The draft PR records
 the corresponding **35/100** checkpoint.
 [Annual and quarterly audit](evidence/annual-filing-comparisons/)
+
+
+### Sealed historical filing replay
+
+On the exact C31 application commit, two independently executed,
+network-denied replays produced the same bytes before and after archive
+relocation. The independent reviewer verified all 22 cited source cells
+across four annual and quarterly cases, including their exact cutoff
+behavior and financial arithmetic. This supports five points after
+publication and exact release checks, bringing the total to **40/100**.
+[Replay suite and proof](evidence/sealed-historical-filing-replay/)

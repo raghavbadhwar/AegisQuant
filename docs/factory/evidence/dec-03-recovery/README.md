@@ -88,3 +88,10 @@ after a successful analyst completion without producing a publishable
 reviewed answer. The small fixture probes are descriptive and supply no
 holdout qualification or accuracy interval.
 [Paired scores](synthetic-matched-scores.json) · [Inventory full-quote receipt](reported-inventory.openrouter-full.json) · [Capex full-quote receipt](corroborated-target.openrouter-full.json)
+
+A later decision-role diagnostic confirmed the same named Gemma free variant
+and its zero prompt and completion pricing in the live catalog. Both
+authorized bindings returned HTTP 429 on the same synthetic inventory
+proposal. The attempts never produced a resolved model completion. No
+paid fallback route was used.
+[First attempt](gemma-http-1.json) · [Second attempt](gemma-http-2.json)

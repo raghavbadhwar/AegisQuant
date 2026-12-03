@@ -2,7 +2,7 @@
 
 The goal is **at least 95 independently substantiated points out of 100** for
 an AI investment research product. The current substantiated score is
-**35/100** after the exact C31 release checks. The existing work is on branch `codex/institutional-platform`,
+**40/100** after the exact release checks. The existing work is on branch `codex/institutional-platform`,
 in draft PR #2 of `raghavbadhwar/AegisQuant`. Keep the goal active while
 release evidence or authorized access is outstanding.
 [Draft PR](https://github.com/raghavbadhwar/AegisQuant/pull/2) · [Frozen rubric](QUALIFICATION.md)
@@ -11,13 +11,13 @@ release evidence or authorized access is outstanding.
 
 | Area | Verified | Available | Evidence or remaining gap |
 |---|---:|---:|---|
-| Evidence and reproducibility | 10 | 20 | Exact original captures, amendments, and independently audited 10-K and 10-Q comparisons across four issuers. Sealed historical replay and omission audit remain. |
+| Evidence and reproducibility | 15 | 20 | Exact originals, audited 10-K and 10-Q comparisons across four issuers, and sealed offline replay with 22 verified source cells. Material omissions audit remains. |
 | Research and paper workflow | 5 | 15 | Independent browser and application scenarios passed. Observe five analyst teams completing matched tasks and measure repeat use. |
 | AI research quality | 5 | 20 | Pinned local Qwen inference retained model identity, usage and failures. Run blinded real cases, matched baselines and a prospective challenger. |
 | Bounded self-improvement | 5 | 20 | Reviewed recovery binds original source-tool receipts through restored operations. Independent real holdouts, successive improvements and prospective outcomes remain. |
 | Real-world data coverage | 5 | 15 | SEC original filing acquisition and amendment handling passed. CBO captures preserve exact vintages. Rights-cleared market, corporate actions and execution validation remain. |
 | Deployment and operations | 5 | 10 | Locked setup, CI, workspace restore and receipt checks passed. Verify authenticated hosted access, tenant isolation, TLS and operational ownership. |
-| **Total** | **35** | **100** | **At least 95 points and all critical gates are required.** |
+| **Total** | **40** | **100** | **At least 95 points and all critical gates are required.** |
 
 Exact provenance, point-in-time eligibility, deterministic paper-only
 execution, human approval of promotion and exact release verification are
@@ -93,10 +93,11 @@ projection. This supports five more points after the exact release verifies.
 
 1. Start from the draft PR branch. Read `AGENTS.md`, the frozen rubric and
    the evidence log. Confirm the exact remote commit before editing.
-2. Seal a historical replay of the audited annual and quarterly original
-   filings. Prove offline byte-identical results and bind each comparison to
-   its exact build, cutoff, original sources and source cells.
-   [Audited annual and quarterly cases](evidence/annual-filing-comparisons/)
+2. Commission the independent material omissions and contradiction audit on
+   fresh authorized real cases. Keep the four audited development issuers
+   out of the primary study. The sealed filing replay already binds exact
+   builds, cutoffs and sources.
+   [Historical replay](evidence/sealed-historical-filing-replay/)
 3. Use C29 original captures and record rights for acquisition, retention and model disclosure. Freeze issuer-disjoint
    packets and independent labels before tuning or evaluation. Run the
    deterministic baseline, incumbent, challenger and native comparator on
@@ -119,7 +120,7 @@ bytes. Push reviewed work to draft PR #2.
 
 | Dependency | Current status | Evidence needed |
 |---|---|---|
-| Free inference | Both saved OpenCode and both saved OpenRouter bindings were present. The synthetic pair checks recorded DeepSeek timeouts and Nemotron budget failures. | Resolve the named route failures without relaxing the free-only or evidence gates. Run the agreed real packets after clearance and freeze. |
+| Free inference | Both saved OpenCode and both saved OpenRouter bindings were present. The synthetic pair checks recorded DeepSeek timeouts and Nemotron budget failures. Gemma decision probes returned HTTP 429 on both bindings. | Resolve the named route failures without relaxing the free-only or evidence gates. Run the agreed real packets after clearance and freeze. |
 | Original SEC filings | Both SEC hosts were reachable. Two Apple complete submissions independently confirmed the earlier mirror bytes. The ingestion ledger currently binds delivered HTML. | Bind true original primary bytes to operational packets, qualify corrections and refresh, and record retention and provider disclosure rights for the new holdout. |
 | Market, corporate actions and execution | Frozen fixtures cover paper mechanics. IEX historical access was denied in this Cloud task. | An allowed, rights-cleared dataset covering the rubric and prospective or out-of-sample measurements. |
 | Independent labels and analyst pilot | The protocol exists and exploratory cases have specialist review. | Independent labels with adjudication, five consented matched workflows, repeat use and objective outcomes. |
