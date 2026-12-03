@@ -281,3 +281,20 @@ check at the committed boundary while retaining the uncertain-call regression.
 The approved patch passed 12 acceptance and 82 adjacent independent checks,
 Ruff, formatting, mypy and 467 isolated application tests. Patch SHA-256
 `aee8ca2b708b4b88ba81e0133b0be21c39416f9d5e2e646ba31b743d34f2e460`.
+
+### First-party macro forecast vintages
+
+C25 captured three official CBO CSVs with zero-cost keyless HTTPS, verified the
+original blob digests and retained the raw retrieval receipts. The offline
+capture exercises the published CSV cutoff, distinct from the three earlier
+report dates. The actual query returned zero rows one microsecond before the
+cutoff and nine rows at the cutoff. A separate parser matched all nine exact
+decimals and CSV line references. [Capture and forecast rows](evidence/cbo-vintages/)
+
+Independent review found that a named pipe in a malformed local archive could
+stall an early candidate. The approved repair rejects nonregular, linked and
+oversized archive files, retains original receipts on retry and reproduces the
+result after relocation. Seven acceptance cases and 462 isolated application
+tests passed with Ruff, formatting and mypy. Patch SHA-256
+`ad66ff26bbcb12dfe00543bc11fe774e2a0545cc942222cf7f72371a0dce6882`.
+[Factory receipt](evidence/cbo-vintages/C25-factory-receipt.json)

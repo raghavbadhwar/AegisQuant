@@ -1,0 +1,73 @@
+{
+  "ticket": "C25-cbo-vintage-ingestion",
+  "base": "23903f818e4c5321206e4c5228f1e39324e0856c",
+  "contract": "cbo-vintage-ingestion.md",
+  "sources": "cbo-vintage-ingestion.sources.json",
+  "public_question": "When were the exact CBO quarterly projection CSV files published, and what are their data-use terms?",
+  "reads": [],
+  "tasks": [
+    {
+      "id": "evidence",
+      "role": "research",
+      "depends_on": [],
+      "max_attempts": 2,
+      "reuse_source_ids": [
+        "cbo-publication",
+        "cbo-data-release",
+        "cbo-data-license"
+      ],
+      "reuse_reason": "Use the pinned first-party CBO repository and official publication catalog independently verified for the three selected vintages."
+    },
+    {
+      "id": "implementation",
+      "role": "build",
+      "depends_on": [],
+      "max_attempts": 2,
+      "owns": [
+        "aegis/pit_data/cbo.py",
+        "apps/cbo_vintages.py"
+      ],
+      "goal": "Implement the acceptance contract."
+    },
+    {
+      "id": "acceptance",
+      "role": "test",
+      "depends_on": [],
+      "max_attempts": 2,
+      "owns": [
+        "tests/pit_data/test_cbo_vintages.py"
+      ],
+      "goal": "Independently exercise the acceptance contract."
+    },
+    {
+      "id": "integration",
+      "role": "integrate",
+      "depends_on": [
+        "evidence",
+        "implementation",
+        "acceptance"
+      ],
+      "max_attempts": 2
+    },
+    {
+      "id": "examination",
+      "role": "review",
+      "depends_on": [
+        "integration",
+        "evidence"
+      ],
+      "max_attempts": 2
+    },
+    {
+      "id": "handoff",
+      "role": "release",
+      "depends_on": [
+        "examination",
+        "integration",
+        "acceptance",
+        "evidence"
+      ],
+      "max_attempts": 2
+    }
+  ]
+}
