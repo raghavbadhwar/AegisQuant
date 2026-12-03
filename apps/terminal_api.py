@@ -59,6 +59,7 @@ from aegis.reporting.research_desk import ResearchDeskReport, build_research_des
 from aegis.reporting.view_models import evidence_rows, graph_rows, portfolio_rows, run_summary
 from aegis.research_lab.execution_costs import ExecutionCostStudy, execute_cost_study
 from apps.forecast_evaluation import demo_forecast_spec
+from apps.terminal_desk import create_desk_router
 from apps.terminal_runs import (
     PaperRunCommand,
     PaperRunComparison,
@@ -255,7 +256,11 @@ def _paper_run_view(saved: SavedPaperRun) -> PaperRunView:
 
 
 def create_app(
-    state: Path, static_root: Path | None = None, archive: Path = ROOT / "data/pit"
+    state: Path,
+    static_root: Path | None = None,
+    archive: Path = ROOT / "data/pit",
+    *,
+    desk_archive_kind: Literal["archived", "synthetic"] = "archived",
 ) -> FastAPI:
     fixtures = _fixtures()
     known_tickers = {item.request.ticker for item in fixtures.values()}
@@ -267,6 +272,7 @@ def create_app(
         db.execute("CREATE TABLE IF NOT EXISTS watchlist (ticker TEXT PRIMARY KEY)")
     app = FastAPI(title="AegisQuant Research Terminal", version="1.0.0")
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1"])
+    app.include_router(create_desk_router(state, archive, dataset_kind=desk_archive_kind))
 
     @app.exception_handler(PaperRunIntegrityError)
     async def broken_paper_receipt(_request: Request, _exc: PaperRunIntegrityError) -> JSONResponse:
@@ -618,8 +624,19 @@ def main() -> None:
         raise SystemExit("Build the terminal first with npm ci && npm run build in apps/terminal.")
     port = int(os.environ.get("AEGIS_TERMINAL_PORT", "8765"))
     archive = Path(os.environ.get("AEGIS_PIT_ARCHIVE", ROOT / "data/pit"))
+    desk_archive_kind = os.environ.get("AEGIS_DESK_ARCHIVE_KIND", "archived")
+    if desk_archive_kind not in {"archived", "synthetic"}:
+        raise SystemExit("AEGIS_DESK_ARCHIVE_KIND must be archived or synthetic.")
     uvicorn.run(
-        create_app(state, static_root, archive), host="127.0.0.1", port=port, access_log=False
+        create_app(
+            state,
+            static_root,
+            archive,
+            desk_archive_kind="archived" if desk_archive_kind == "archived" else "synthetic",
+        ),
+        host="127.0.0.1",
+        port=port,
+        access_log=False,
     )
 
 

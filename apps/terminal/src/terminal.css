@@ -204,3 +204,8 @@ details { border-top: 1px solid var(--rule); padding: .55rem 0 .15rem; }
   .workbench-empty { min-height: 160px; }
   .run-history { grid-template-columns: repeat(auto-fit, minmax(208px, 1fr)); max-height: 30vh; overflow: auto; }
 }
+.filing-desk { display: grid; gap: .65rem; border-top: 1px solid var(--rule); padding-top: .75rem; }
+.filing-desk h3 { margin: 0; }
+.filing-model-result { display: grid; gap: .55rem; min-width: 0; }
+.filing-model-finding { border-left: 2px solid #8fa7e1; padding-left: .6rem; }
+.filing-model-finding blockquote { margin: 0 0 .4rem; }

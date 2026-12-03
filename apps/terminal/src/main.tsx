@@ -5,6 +5,7 @@ import type {ArchivedFiling, ArchivedReview, Company, Comparison, DeskReport, Do
 import {money, percent, plainDecimal, request, shortDate, title} from './api'
 import {Details, Panel, Status, Table} from './components'
 import {ResearchWorkspace} from './researchWorkspace'
+import {FilingDesk} from './filingDesk'
 import './terminal.css'
 
 const views = ['Research workspace', 'Company research', 'Filing review', 'Strategy lab', 'Paper portfolio', 'Experiments'] as const
@@ -209,6 +210,7 @@ function ArchivedFilings() {
         rows={result.comparison.source_cells.map(cell => [
           <a id={'source-' + cell.fact_id} href={cell.source_url} target="_blank" rel="noopener noreferrer">{cell.label}</a>,
           plainDecimal(cell.value) + ' ' + cell.unit, cell.period_end])}/>}
+      <FilingDesk key={query} query={query}/>
     </>}
   </Panel>
 }

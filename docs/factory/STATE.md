@@ -50,3 +50,10 @@ Review the integrated PR and CI, then capture a legally accessible real SEC fili
 the archive-to-source-cell comparison on an allowed host. Supply independent point-in-time
 research inputs before approving a forecast from a real filing. Review the backlog against
 observed pilot use, data rights and published validation gates.
+
+## Model-assisted research
+
+The [filing desk](MODEL_DESK.md) can run an explicitly configured model on captured filing
+evidence, record a separate review decision, and persist either an answer, an abstention,
+or a failure. The [upstream comparison](HARNESS_GAPS.md) records the pre-integration
+baseline and distinguishes implemented controls from gaps in stage recovery and evaluation.

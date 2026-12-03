@@ -1,0 +1,77 @@
+# Model-assisted filing research
+
+AegisQuant's filing desk turns verified archived cells and their calculated comparisons into
+a point-in-time evidence packet. The analyst selects verbatim observations. A second model
+call reviews their relevance against the same eligible evidence. The desk verifies the
+source IDs and quotes locally before publishing findings. A separate reviewer model can be
+configured. The historical and simulated portfolio paths continue to use their sealed inputs.
+
+The receipt records the dataset classification, cutoff, evidence and request hashes,
+selected model identities, reported tokens, observed latency, and the result of each stage.
+It distinguishes reviewed findings, abstention and failure. An unavailable or rejected
+stage produces an explicit outcome. The filing API reserves each operation before a model
+request and returns its original receipt on a completed retry. An interrupted operation
+with an uncertain outcome requires a new explicit request before the model can run again.
+
+## Configure a provider
+
+For an OpenAI-compatible model already running on loopback, configure the terminal or CLI
+process. Replace `your-model-id` with the model identifier the server actually reports.
+
+```bash
+export AEGIS_DESK_PROVIDER=local
+export AEGIS_DESK_BASE_URL=http://127.0.0.1:11434/v1
+export AEGIS_DESK_MODEL=your-model-id
+```
+
+The NVIDIA option uses `AEGIS_DESK_PROVIDER=nvidia`, an explicit `AEGIS_DESK_MODEL`, and
+`NVIDIA_API_KEY` from the environment. Its only remote endpoint is NVIDIA Integrate.
+The environment must allow that destination, and the operator must authorize sending the
+packet there. The desk sends the question, eligible evidence text and its timestamps, and
+the candidate findings for review. It enforces request size, time, output and reported
+usage bounds. Credentials stay out of receipts.
+
+If the server reports a canonical model identifier different from its request name, set
+`AEGIS_DESK_EXPECTED_MODEL` explicitly. By default the reviewer uses the selected analyst
+model in a separate call. Set `AEGIS_DESK_REVIEWER_MODEL` for a distinct model on the same
+provider and `AEGIS_DESK_REVIEWER_EXPECTED_MODEL` if a canonical identifier is required.
+
+## Run a review
+
+In the terminal, open **Filing review**, compare two captured accessions, and select
+**Run model review** under the comparison. The receipt link opens the saved audit record.
+Use `AEGIS_DESK_ARCHIVE_KIND=synthetic` when the terminal archive is a fixture.
+
+The same path is available through the CLI:
+
+```bash
+.venv/bin/python -m apps.model_desk filing-packet \
+  --root data/pit --previous EARLIER_ACCESSION --current LATER_ACCESSION \
+  --as-of ISO_TIMESTAMP_WITH_TIMEZONE --dataset-kind archived \
+  --question 'What changed in gross margin?' --out packet.json
+
+.venv/bin/python -m apps.model_desk run --packet packet.json --out receipt.json
+.venv/bin/python -m apps.model_desk verify receipt.json --packet packet.json
+```
+
+A failed model run exits with status 1 after writing its receipt. The verify command can
+check receipt integrity offline. Supply the original packet to verify its exact citation
+bindings as well.
+
+## Score the workflow
+
+```bash
+.venv/bin/python -m aegis.harness.desk_evaluation --scores-only
+.venv/bin/python -m aegis.harness.desk_evaluation --configured-provider
+```
+
+The first command compares a deterministic extraction baseline with a scripted
+negative-control route on six synthetic cases. It requires no model credentials.
+The second opts into real requests against the same frozen cases and records observed
+model identities, response timings and reported token counts. Neither command promotes a
+candidate. The synthetic suite is a regression check. It includes a deliberately
+cherry-picked exact quote to show why citation integrity needs separate evaluation for
+relevance and conflicting evidence.
+
+See the [upstream capability comparison](HARNESS_GAPS.md) for source-pinned gaps, and
+[remaining qualification](BLOCKERS.md) for real filing and independent model evidence.

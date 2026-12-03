@@ -14,6 +14,8 @@ def start() -> None:
     fixture["_capture"](archive, fixture["OLD"], 2024)
     fixture["_capture"](archive, fixture["NEW"], 2025)
     os.environ["AEGIS_PIT_ARCHIVE"] = str(archive)
+    os.environ["AEGIS_DESK_ARCHIVE_KIND"] = "synthetic"
+    os.environ.pop("AEGIS_DESK_MODEL", None)
     main()
 
 

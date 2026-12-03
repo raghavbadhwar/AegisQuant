@@ -153,6 +153,21 @@ test("compares captured filing cells, enforces the cutoff, and exports citations
   expect(csv).toContain("gross_margin_pct,compared");
   expect(csv).toContain("demo-2024.htm#sales");
   expect(csv).toContain("demo-2025.htm#sales");
+
+  const modelDesk = page.getByRole("region", { name: "Model-assisted filing review" });
+  await modelDesk.getByRole("button", { name: "Run model review" }).click();
+  await expect(modelDesk.getByText("The selected research model is not configured.")).toBeVisible();
+  const receipt = await modelDesk.getByRole("link", { name: "Open model review receipt" }).getAttribute("href");
+  expect(receipt).toMatch(/^\/v1\/filings\/desk\/[a-f0-9]{64}$/);
+  const stored = await page.request.get(receipt!);
+  expect(stored.ok()).toBeTruthy();
+  expect(await stored.json()).toMatchObject({
+    status: "failed",
+    error: "provider_configuration",
+    dataset_kind: "synthetic",
+    attempts: [],
+  });
+  await expect(changes.getByText(/^-3(\.0+)? Percentage points$/)).toBeVisible();
 });
 
 test("renders research and navigates the terminal at mobile width", async ({ page }) => {
