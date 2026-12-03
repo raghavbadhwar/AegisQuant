@@ -1,33 +1,17 @@
 import {useEffect, useState} from 'react'
-import type {FormEvent, ReactNode} from 'react'
+import type {FormEvent} from 'react'
 import {createRoot} from 'react-dom/client'
 import type {ArchivedFiling, ArchivedReview, Company, Comparison, DeskReport, Dossier, FinancialPeriod, Paper, Review, Scenario} from './api'
 import {money, percent, plainDecimal, request, shortDate, title} from './api'
+import {Details, Panel, Status, Table} from './components'
+import {ResearchWorkspace} from './researchWorkspace'
 import './terminal.css'
 
-const views = ['Company research', 'Filing review', 'Strategy lab', 'Paper portfolio', 'Experiments'] as const
+const views = ['Research workspace', 'Company research', 'Filing review', 'Strategy lab', 'Paper portfolio', 'Experiments'] as const
 type View = typeof views[number]
 const scenarios = ['bear', 'base', 'bull'] as const
 const financialFields = ['revenue', 'operating_income', 'net_income', 'total_assets', 'total_debt', 'cash_from_operations', 'capital_expenditure'] as const
 type Pending = {operation_id: string; reviewer: string; note: string}
-
-function Panel({heading, children, action}: {heading: string; children: ReactNode; action?: ReactNode}) {
-  return <section className="panel"><div className="panel-heading"><h2>{heading}</h2>{action}</div>{children}</section>
-}
-
-function Table({columns, rows, label}: {columns: string[]; rows: ReactNode[][]; label: string}) {
-  return <div className="scroll"><table aria-label={label}><thead><tr>{columns.map(column => <th key={column} scope="col">{column}</th>)}</tr></thead>
-    <tbody>{rows.map((row, index) => <tr key={index}>{row.map((cell, col) => <td key={col}>{cell}</td>)}</tr>)}</tbody>
-  </table></div>
-}
-
-function Status({error, text}: {error?: string; text?: string}) {
-  return <><div role="status">{text}</div>{error && <p role="alert">{error}</p>}</>
-}
-
-function Details({label, data}: {label: string; data: unknown}) {
-  return <details><summary>{label}</summary><pre>{JSON.stringify(data, null, 2)}</pre></details>
-}
 
 function Statements({dossier}: {dossier: Dossier}) {
   const [basis, setBasis] = useState<'reported_periods' | 'adjusted_periods'>('reported_periods')
@@ -355,7 +339,10 @@ function Experiments() {
 }
 
 function App() {
-  const [view, setView] = useState<View>('Company research')
+  const [view, setView] = useState<View>(() => {
+    const query = new URLSearchParams(location.search)
+    return query.has('workspace') || query.has('run') ? 'Research workspace' : 'Company research'
+  })
   const [companies, setCompanies] = useState<Company[]>([])
   const [ticker, setTicker] = useState('CMPD')
   const [vintage, setVintage] = useState('cmpd')
@@ -386,14 +373,24 @@ function App() {
     try {setWatchlist(await request('watchlist/' + encodeURIComponent(item), {method: watchlist.includes(item) ? 'DELETE' : 'PUT'}))}
     catch (problem) {setError((problem as Error).message)}
   }
+  function navigate(next: View) {
+    const page = new URL(location.href)
+    if (next === 'Research workspace') page.searchParams.set('workspace', '1')
+    else {
+      page.searchParams.delete('workspace')
+      page.searchParams.delete('run')
+    }
+    window.history.replaceState(null, '', page)
+    setView(next)
+  }
   const researchView = view === 'Company research' || view === 'Filing review'
   return <div className="workspace">
     <aside className="rail"><div className="brand"><span className="mark">A</span>AegisQuant</div>
-      <nav aria-label="Research terminal">{views.map((name, index) => <button key={name} aria-current={view === name ? 'page' : undefined} onClick={() => setView(name)}>
-        <span className="nav-icon" aria-hidden="true">{['▤', '▣', '◇', '▥', '⊞'][index]}</span>{name}
+      <nav aria-label="Research terminal">{views.map((name, index) => <button key={name} aria-current={view === name ? 'page' : undefined} onClick={() => navigate(name)}>
+        <span className="nav-icon" aria-hidden="true">{['⌁', '▤', '▣', '◇', '▥', '⊞'][index]}</span>{name}
       </button>)}</nav>
       <section className="watch"><h2>Watchlist</h2>{watchlist.length ? <ul>{watchlist.map(item => <li key={item}>
-        <button onClick={() => {choose(item); setSelected(companies.find(entry => entry.ticker === item)!.vintage); setView('Company research')}}>{item}</button>
+        <button onClick={() => {choose(item); setSelected(companies.find(entry => entry.ticker === item)!.vintage); navigate('Company research')}}>{item}</button>
       </li>)}</ul> : <p>No companies saved.</p>}</section>
     </aside>
     <div className="screen"><header><span>Research terminal</span><span className="provenance">Synthetic fixtures <b>·</b> Paper only</span></header>
@@ -419,6 +416,12 @@ function App() {
         </div><div className="stack"><ReviewDesk key={selected} company={company} dossier={dossier}/></div></div>
       </>}</>}
       {view === 'Filing review' && <div className="archive-panel"><ArchivedFilings/></div>}
+      {view === 'Research workspace' && <ResearchWorkspace onOpenDossier={(nextTicker, nextVintage) => {
+        setTicker(nextTicker)
+        setVintage(nextVintage)
+        setSelected(nextVintage)
+        navigate('Company research')
+      }}/>}
       {view === 'Strategy lab' && <div className="stack"><StrategyLab/><ResearchReplay/></div>}
       {view === 'Paper portfolio' && <PaperPortfolio/>}
       {view === 'Experiments' && <Experiments/>}

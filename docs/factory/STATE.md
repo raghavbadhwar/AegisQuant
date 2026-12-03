@@ -27,6 +27,8 @@ See [verification](VERIFICATION.md) for commands and [blocking dependencies](BLO
 - **Research terminal.** The loopback React and FastAPI desk provides company selection, watchlist,
   statement lineage, valuation sensitivities, filing comparisons, approvals, report export,
   backtests, and experiment receipts. The existing CLI and read-only dashboard remain available.
+  The [research workspace](../../apps/terminal/README.md#research-workspace) incorporates
+  Vibe-Trading's prompt-to-run interaction using AegisQuant's local engine and saved receipts.
 
 ## Responsibilities and checkpoints
 

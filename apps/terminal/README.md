@@ -25,6 +25,33 @@ Authenticated multi-user access requires an identity and authorization layer.
   model or broker credentials. Run the shared research replay to inspect the audit, and compare
   paper execution at base and doubled costs from Experiments.
 
+## Research workspace
+
+The workspace adapts the prompt, plan, run detail, and strategy comparison workflow from
+[Vibe-Trading v0.1.20](https://github.com/HKUDS/Vibe-Trading/tree/7ee39fc034287a390dc6e5da4b6095f779660f2b).
+Prepare a plan using one of the examples, then open the dossier or confirm the paper run.
+The planner interprets the supported commands deterministically and requires no model credentials.
+
+```text
+Research CMPD as of 2025-07-01
+Backtest AAPL, MSFT from 2024-01-01 to 2024-03-31 weekly
+Backtest AAPL, MSFT from 2024-01-01 to 2024-03-31 weekly with doubled costs
+```
+
+The backtest command accepts AAPL, AMZN, GOOGL, MSFT, and NVDA, with daily, weekly, or
+monthly rebalancing. Dates must fall inside the synthetic fixture period and cover at most
+93 calendar days for daily runs or 366 for weekly and monthly runs. The strategy and risk
+limits come from AegisQuant's demo fund. The optional cost suffix doubles both simulated
+commission and slippage.
+
+Runs persist in `paper-runs.sqlite` under the terminal state directory. Open a saved run
+to inspect portfolio and benchmark equity, execution timestamps, and data and code hashes.
+The run's permalink restores its detail view. Export the complete receipt as JSON or the
+fill log as CSV. A comparison shows metric differences and an equity overlay when the
+frozen dataset, benchmark, decision dates, and engine settings are aligned. If the
+settings differ beyond the tested costs, the comparison shows the separate results and
+explains why it withheld the differences.
+
 Review state can be backed up and restored independently of the filing archive.
 
 ```bash

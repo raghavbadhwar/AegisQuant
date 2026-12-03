@@ -5,6 +5,7 @@ from __future__ import annotations
 import csv
 import io
 import os
+import re
 import sqlite3
 from contextlib import closing
 from dataclasses import dataclass, field
@@ -24,6 +25,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.responses import Response
 
 from aegis.contracts import CompanyResearchRequest, FundamentalResearchDossier
+from aegis.contracts.execution import Fill
 from aegis.data import FixtureDataClient
 from aegis.fund.backtest import BacktestResult, backtest_fund
 from aegis.fund.ledger import SQLiteRunLedger
@@ -56,6 +58,18 @@ from aegis.reporting.view_models import evidence_rows, graph_rows, portfolio_row
 from aegis.research_lab.execution_costs import ExecutionCostStudy, execute_cost_study
 from apps.forecast_evaluation import demo_forecast_spec
 from apps.replay_service import run_frozen_replay
+from apps.terminal_runs import (
+    PaperRunCommand,
+    PaperRunComparison,
+    PaperRunConflict,
+    PaperRunIntegrityError,
+    PaperRunNotFound,
+    PaperRunSpec,
+    PaperRunSummary,
+    SavedBacktestStore,
+    SavedPaperRun,
+    plan_paper_run,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = ROOT / "data/fixtures"
@@ -75,6 +89,48 @@ class ApprovalCommand(BaseModel):
 class ArchivedReview(BaseModel):
     comparison: FilingComparison
     explanation: DraftExplanation
+
+
+class WorkspaceQuestion(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    prompt: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=256)]
+
+
+class PaperQuestionPlan(BaseModel):
+    kind: Literal["backtest"] = "backtest"
+    spec: PaperRunSpec
+
+
+class DossierQuestionPlan(BaseModel):
+    kind: Literal["dossier"] = "dossier"
+    vintage: str
+    ticker: str
+    company: str
+    as_of: AwareDatetime
+
+
+class PaperRunPoint(BaseModel):
+    decision_at: AwareDatetime
+    marked_at: AwareDatetime
+    portfolio_nav: float
+    benchmark_nav: float
+    cash: float
+
+
+class PaperRunFill(BaseModel):
+    cycle_id: str
+    decision_at: AwareDatetime
+    fill: Fill
+
+
+class PaperRunView(BaseModel):
+    summary: PaperRunSummary
+    series: tuple[PaperRunPoint, ...]
+    fills: tuple[PaperRunFill, ...]
+    benchmark: str
+    code_revision: str
+    code_tree_hash: str
+    environment_lock_hash: str
 
 
 @dataclass(frozen=True)
@@ -138,6 +194,39 @@ def _fixture_desk_report() -> ResearchDeskReport:
         return build_research_desk_report(record.dossier)
 
 
+def _paper_run_view(saved: SavedPaperRun) -> PaperRunView:
+    result = saved.result
+    first = result.records[0]
+    return PaperRunView(
+        summary=saved.summary,
+        series=tuple(
+            PaperRunPoint(
+                decision_at=record.case.as_of,
+                marked_at=(
+                    record.opening_execution.mark_at
+                    if record.opening_execution is not None
+                    else record.case.created_at
+                ),
+                portfolio_nav=nav,
+                benchmark_nav=benchmark,
+                cash=record.cash_after,
+            )
+            for record, nav, benchmark in zip(
+                result.records, result.nav, result.benchmark_nav, strict=True
+            )
+        ),
+        fills=tuple(
+            PaperRunFill(cycle_id=record.run_id, decision_at=record.case.as_of, fill=fill)
+            for record in result.records
+            for fill in record.fills
+        ),
+        benchmark=first.fund.benchmark,
+        code_revision=first.reproducibility.code_revision,
+        code_tree_hash=first.reproducibility.code_tree_hash,
+        environment_lock_hash=first.reproducibility.environment_lock_hash,
+    )
+
+
 def create_app(
     state: Path, static_root: Path | None = None, archive: Path = ROOT / "data/pit"
 ) -> FastAPI:
@@ -146,10 +235,15 @@ def create_app(
     review_db = state / "reviews.sqlite"
     state.mkdir(mode=0o700, parents=True, exist_ok=True)
     watchlist_db = state / "watchlist.sqlite"
+    paper_runs = SavedBacktestStore(state / "paper-runs.sqlite")
     with closing(sqlite3.connect(watchlist_db, autocommit=False)) as db, db:
         db.execute("CREATE TABLE IF NOT EXISTS watchlist (ticker TEXT PRIMARY KEY)")
     app = FastAPI(title="AegisQuant Research Terminal", version="1.0.0")
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1"])
+
+    @app.exception_handler(PaperRunIntegrityError)
+    async def broken_paper_receipt(_request: Request, _exc: PaperRunIntegrityError) -> JSONResponse:
+        return JSONResponse({"detail": "Saved paper run failed integrity verification."}, 500)
 
     @app.middleware("http")
     async def same_origin(request: Request, call_next: RequestResponseEndpoint) -> Response:
@@ -195,6 +289,114 @@ def create_app(
             }
             for key, item in fixtures.items()
         ]
+
+    @app.post("/v1/workspace/plan")
+    def prepare_workspace(question: WorkspaceQuestion) -> PaperQuestionPlan | DossierQuestionPlan:
+        dossier_match = re.fullmatch(
+            r"research ([A-Za-z0-9.-]+) as of (\d{4}-\d{2}-\d{2})[.]?",
+            question.prompt,
+            flags=re.IGNORECASE,
+        )
+        if dossier_match is not None:
+            ticker, cutoff = dossier_match.groups()
+            for vintage, fixture in fixtures.items():
+                request = fixture.request
+                if request.ticker == ticker.upper() and request.as_of.date().isoformat() == cutoff:
+                    return DossierQuestionPlan(
+                        vintage=vintage,
+                        ticker=request.ticker,
+                        company=request.company_name,
+                        as_of=request.as_of,
+                    )
+            raise HTTPException(422, "No frozen company dossier matches that symbol and date.")
+        try:
+            return PaperQuestionPlan(spec=plan_paper_run(question.prompt))
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+
+    @app.get("/v1/workspace/runs")
+    def list_paper_runs() -> tuple[PaperRunSummary, ...]:
+        return paper_runs.list()
+
+    @app.post("/v1/workspace/runs", status_code=201)
+    def save_paper_run(command: PaperRunCommand) -> PaperRunView:
+        try:
+            return _paper_run_view(paper_runs.save(command))
+        except PaperRunConflict as exc:
+            raise HTTPException(409, str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+
+    def saved_paper_run(run_id: str) -> SavedPaperRun:
+        try:
+            return paper_runs.get(run_id)
+        except PaperRunNotFound as exc:
+            raise HTTPException(404, "Saved paper run is unavailable.") from exc
+
+    @app.get("/v1/workspace/runs/{run_id}")
+    def open_paper_run(run_id: str) -> PaperRunView:
+        return _paper_run_view(saved_paper_run(run_id))
+
+    @app.get("/v1/workspace/runs/{run_id}/receipt.json")
+    def export_paper_run(run_id: str) -> Response:
+        saved = saved_paper_run(run_id)
+        return Response(
+            saved.model_dump_json(),
+            media_type="application/json",
+            headers={
+                "Content-Disposition": f'attachment; filename="paper-{saved.summary.run_id}.json"'
+            },
+        )
+
+    @app.get("/v1/workspace/runs/{run_id}/fills.csv")
+    def export_paper_fills(run_id: str) -> PlainTextResponse:
+        saved = saved_paper_run(run_id)
+        output = io.StringIO(newline="")
+        writer = csv.writer(output)
+        writer.writerow(
+            (
+                "cycle",
+                "decision_at",
+                "filled_at",
+                "ticker",
+                "side",
+                "quantity",
+                "price",
+                "fee",
+                "slippage",
+            )
+        )
+        for row in _paper_run_view(saved).fills:
+            fill = row.fill
+            writer.writerow(
+                (
+                    row.cycle_id,
+                    row.decision_at.isoformat(),
+                    fill.filled_at.isoformat(),
+                    fill.ticker,
+                    fill.side,
+                    fill.quantity,
+                    fill.price,
+                    fill.fee,
+                    fill.slippage,
+                )
+            )
+        return PlainTextResponse(
+            output.getvalue(),
+            media_type="text/csv",
+            headers={
+                "Content-Disposition": f'attachment; filename="fills-{saved.summary.run_id}.csv"'
+            },
+        )
+
+    @app.get("/v1/workspace/comparison")
+    def compare_paper_runs(previous: str, current: str) -> PaperRunComparison:
+        try:
+            return paper_runs.compare(previous, current)
+        except PaperRunNotFound as exc:
+            raise HTTPException(404, "Saved paper run is unavailable.") from exc
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
 
     @app.get("/v1/dossiers/{vintage}")
     def dossier(vintage: str) -> FundamentalResearchDossier:
