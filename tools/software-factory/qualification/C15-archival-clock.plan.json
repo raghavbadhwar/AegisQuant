@@ -1,0 +1,71 @@
+{
+  "ticket": "C15-archival-clock",
+  "base": "dc6cdbf378a64e2bfc423235017e82e24702a153",
+  "contract": "archival-clock.md",
+  "sources": "sources.json",
+  "public_question": "How do EDGAR acceptance timestamps and assigned filing dates differ?",
+  "reads": [],
+  "tasks": [
+    {
+      "id": "evidence",
+      "role": "research",
+      "depends_on": [],
+      "max_attempts": 2,
+      "reuse_source_ids": [
+        "sec-filing-hours"
+      ],
+      "reuse_reason": "The frozen upstream reference establishes the qualification requirement."
+    },
+    {
+      "id": "implementation",
+      "role": "build",
+      "depends_on": [],
+      "max_attempts": 2,
+      "owns": [
+        "aegis/pit_data/filing_review.py",
+        "aegis/contracts/fundamentals.py"
+      ],
+      "goal": "Implement the acceptance contract."
+    },
+    {
+      "id": "acceptance",
+      "role": "test",
+      "depends_on": [],
+      "max_attempts": 2,
+      "owns": [
+        "tests/pit_data/test_sec_assigned_filing_day.py"
+      ],
+      "goal": "Independently exercise the acceptance contract."
+    },
+    {
+      "id": "integration",
+      "role": "integrate",
+      "depends_on": [
+        "evidence",
+        "implementation",
+        "acceptance"
+      ],
+      "max_attempts": 2
+    },
+    {
+      "id": "examination",
+      "role": "review",
+      "depends_on": [
+        "integration",
+        "evidence"
+      ],
+      "max_attempts": 2
+    },
+    {
+      "id": "handoff",
+      "role": "release",
+      "depends_on": [
+        "examination",
+        "integration",
+        "acceptance",
+        "evidence"
+      ],
+      "max_attempts": 2
+    }
+  ]
+}

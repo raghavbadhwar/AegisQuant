@@ -51,3 +51,7 @@ keep builder and test ownership separate, review the candidate bytes and isolate
 receipts, and pin dependent tickets after integration. Hold the source ledgers and independent
 labels with their verified digests throughout the campaign. See the [software factory](../../tools/software-factory/README.md)
 and [remaining dependencies](BLOCKERS.md).
+
+The [qualification evidence log](QUALIFICATION_EVIDENCE.md) tracks executed studies and
+factory receipts. Its initial Apple data are exploratory. The campaign still requires
+independently labeled real holdouts, prospective outcomes and authorized deployment.

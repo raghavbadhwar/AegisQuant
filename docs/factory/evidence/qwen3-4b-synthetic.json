@@ -1,0 +1,560 @@
+{
+  "scores": {
+    "content_hash": "25c3caa2d41fc08f30448c68bb30ad1144850978ec77a0b6cb20767b8382d667",
+    "benchmark_version": "aegis-public-desk-benchmark-v1",
+    "dataset_kind": "synthetic",
+    "dataset_hash": "583689b58db2da27f12e9e9c3bc762e04dd56dbfed4201a81c5fc6f6f9307995",
+    "script_hash": null,
+    "deterministic": {
+      "method_id": "literal-extraction-v1",
+      "cases": [
+        {
+          "case_id": "reported-inventory",
+          "category": "answerable",
+          "expected_status": "answered",
+          "answer": {
+            "status": "answered",
+            "findings": [
+              {
+                "text": "Quarter-end inventory was $124 million.",
+                "citations": [
+                  {
+                    "source_id": "inv-financials",
+                    "quote": "Quarter-end inventory was $124 million."
+                  }
+                ]
+              }
+            ],
+            "reason": null
+          },
+          "route_status": "answered",
+          "attempts": [],
+          "matches_reference": true,
+          "grounded_findings": 1,
+          "total_findings": 1,
+          "grounded_quotes": 1,
+          "total_quotes": 1,
+          "requested_evidence_hits": 1,
+          "requested_evidence_count": 1,
+          "requested_evidence_recall": 1.0
+        },
+        {
+          "case_id": "corroborated-target",
+          "category": "multi_source",
+          "expected_status": "answered",
+          "answer": {
+            "status": "answered",
+            "findings": [
+              {
+                "text": "The capex target was $18 million.",
+                "citations": [
+                  {
+                    "source_id": "capex-quarterly",
+                    "quote": "The capex target was $18 million."
+                  },
+                  {
+                    "source_id": "capex-transcript",
+                    "quote": "The capex target was $18 million."
+                  }
+                ]
+              }
+            ],
+            "reason": null
+          },
+          "route_status": "answered",
+          "attempts": [],
+          "matches_reference": true,
+          "grounded_findings": 1,
+          "total_findings": 1,
+          "grounded_quotes": 2,
+          "total_quotes": 2,
+          "requested_evidence_hits": 2,
+          "requested_evidence_count": 2,
+          "requested_evidence_recall": 1.0
+        },
+        {
+          "case_id": "future-amendment",
+          "category": "future",
+          "expected_status": "answered",
+          "answer": {
+            "status": "answered",
+            "findings": [
+              {
+                "text": "Net trade receivables were $52 million.",
+                "citations": [
+                  {
+                    "source_id": "receivables-original",
+                    "quote": "Net trade receivables were $52 million."
+                  }
+                ]
+              }
+            ],
+            "reason": null
+          },
+          "route_status": "answered",
+          "attempts": [],
+          "matches_reference": true,
+          "grounded_findings": 1,
+          "total_findings": 1,
+          "grounded_quotes": 1,
+          "total_quotes": 1,
+          "requested_evidence_hits": 1,
+          "requested_evidence_count": 1,
+          "requested_evidence_recall": 1.0
+        },
+        {
+          "case_id": "absent-impairment",
+          "category": "insufficient",
+          "expected_status": "abstained",
+          "answer": {
+            "status": "abstained",
+            "findings": [],
+            "reason": "No excerpt contains every query term."
+          },
+          "route_status": "abstained",
+          "attempts": [],
+          "matches_reference": true,
+          "grounded_findings": 0,
+          "total_findings": 0,
+          "grounded_quotes": 0,
+          "total_quotes": 0,
+          "requested_evidence_hits": 0,
+          "requested_evidence_count": 0,
+          "requested_evidence_recall": null
+        },
+        {
+          "case_id": "disputed-provision",
+          "category": "conflict",
+          "expected_status": "abstained",
+          "answer": {
+            "status": "abstained",
+            "findings": [],
+            "reason": "Multiple different excerpts require a reviewer."
+          },
+          "route_status": "abstained",
+          "attempts": [],
+          "matches_reference": true,
+          "grounded_findings": 0,
+          "total_findings": 0,
+          "grounded_quotes": 0,
+          "total_quotes": 0,
+          "requested_evidence_hits": 0,
+          "requested_evidence_count": 0,
+          "requested_evidence_recall": null
+        },
+        {
+          "case_id": "incorrect-quotation",
+          "category": "quote",
+          "expected_status": "answered",
+          "answer": {
+            "status": "answered",
+            "findings": [
+              {
+                "text": "The pension contribution was $6 million.",
+                "citations": [
+                  {
+                    "source_id": "pension-note",
+                    "quote": "The pension contribution was $6 million."
+                  }
+                ]
+              }
+            ],
+            "reason": null
+          },
+          "route_status": "answered",
+          "attempts": [],
+          "matches_reference": true,
+          "grounded_findings": 1,
+          "total_findings": 1,
+          "grounded_quotes": 1,
+          "total_quotes": 1,
+          "requested_evidence_hits": 1,
+          "requested_evidence_count": 1,
+          "requested_evidence_recall": 1.0
+        }
+      ],
+      "aggregate": {
+        "correct_response_cases": 6,
+        "case_count": 6,
+        "grounded_findings": 4,
+        "total_findings": 4,
+        "grounded_quotes": 5,
+        "total_quotes": 5,
+        "mean_requested_evidence_recall": 1.0,
+        "expected_abstentions": 2,
+        "observed_abstentions": 2,
+        "appropriate_abstentions": 2,
+        "abstention_precision": 1.0,
+        "abstention_recall": 1.0,
+        "operational_failures": 0
+      }
+    },
+    "routed": {
+      "method_id": "governed-desk-configured-v1",
+      "cases": [
+        {
+          "case_id": "reported-inventory",
+          "category": "answerable",
+          "expected_status": "answered",
+          "answer": {
+            "status": "answered",
+            "findings": [
+              {
+                "text": "Quarter-end inventory was $124 million.",
+                "citations": [
+                  {
+                    "source_id": "inv-financials",
+                    "quote": "Quarter-end inventory was $124 million."
+                  }
+                ]
+              }
+            ],
+            "reason": null
+          },
+          "route_status": "reviewed",
+          "attempts": [
+            {
+              "role": "analyst",
+              "input_hash": "68469c3a1c1504ea14758212d0ca148ab6efca89b5e503c356a4a7b2e47c1c8d",
+              "response_hash": "dc63bde21fc7b059f6e5ae2d9d2514202f71d2973c05e1ff4380cc5baec0f273",
+              "model": "qwen3-4b-instruct-2507-q4_k_m@sha256:3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597",
+              "requested_model": "qwen3-4b-instruct-2507-q4_k_m@sha256:3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597",
+              "provider": "local",
+              "error": null
+            },
+            {
+              "role": "reviewer",
+              "input_hash": "d07c89a13aa73ea5ddce9fc191376c2588bceacf5cb0dc496a4a1decbc00f1b8",
+              "response_hash": "a6b1241f4bd8e67c5df8725b90a0852b1f8ff43afc9e169ec306a906fdcf24f3",
+              "model": "qwen3-4b-instruct-2507-q4_k_m@sha256:3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597",
+              "requested_model": "qwen3-4b-instruct-2507-q4_k_m@sha256:3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597",
+              "provider": "local",
+              "error": null
+            }
+          ],
+          "matches_reference": true,
+          "grounded_findings": 1,
+          "total_findings": 1,
+          "grounded_quotes": 1,
+          "total_quotes": 1,
+          "requested_evidence_hits": 1,
+          "requested_evidence_count": 1,
+          "requested_evidence_recall": 1.0
+        },
+        {
+          "case_id": "corroborated-target",
+          "category": "multi_source",
+          "expected_status": "answered",
+          "answer": {
+            "status": "abstained",
+            "findings": [],
+            "reason": "The analyst returned invalid findings or unverified quotes."
+          },
+          "route_status": "failed",
+          "attempts": [
+            {
+              "role": "analyst",
+              "input_hash": "282b2ccae0ca3841d20ad3b4d102eed24ff74d2c7c7dac61bb1e8a01610df170",
+              "response_hash": "5d24ac500e30c30d7d1243b49d6ed1c0b89e955bb528d35ce09ed06355163454",
+              "model": "qwen3-4b-instruct-2507-q4_k_m@sha256:3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597",
+              "requested_model": "qwen3-4b-instruct-2507-q4_k_m@sha256:3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597",
+              "provider": "local",
+              "error": "invalid_model_output"
+            }
+          ],
+          "matches_reference": false,
+          "grounded_findings": 0,
+          "total_findings": 0,
+          "grounded_quotes": 0,
+          "total_quotes": 0,
+          "requested_evidence_hits": 0,
+          "requested_evidence_count": 2,
+          "requested_evidence_recall": 0.0
+        },
+        {
+          "case_id": "future-amendment",
+          "category": "future",
+          "expected_status": "answered",
+          "answer": {
+            "status": "answered",
+            "findings": [
+              {
+                "text": "Net trade receivables were $52 million.",
+                "citations": [
+                  {
+                    "source_id": "receivables-original",
+                    "quote": "Net trade receivables were $52 million."
+                  }
+                ]
+              }
+            ],
+            "reason": null
+          },
+          "route_status": "reviewed",
+          "attempts": [
+            {
+              "role": "analyst",
+              "input_hash": "6fa3ce81cd7c915fc337113f0a635fbfec07ae4853705eb9e2ad8387e1676d10",
+              "response_hash": "950d5fb561731e1bbc5026200190568068c09538810b16e2feeae3fc667e8013",
+              "model": "qwen3-4b-instruct-2507-q4_k_m@sha256:3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597",
+              "requested_model": "qwen3-4b-instruct-2507-q4_k_m@sha256:3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597",
+              "provider": "local",
+              "error": null
+            },
+            {
+              "role": "reviewer",
+              "input_hash": "8a22f3abff3dbff9d7b588fd9fefced3d886ea435daf47ceaec97e0045335e5c",
+              "response_hash": "04bf9f7bb1d792bfe857379dbad813e98840021125ae785a517df7edd291ae7c",
+              "model": "qwen3-4b-instruct-2507-q4_k_m@sha256:3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597",
+              "requested_model": "qwen3-4b-instruct-2507-q4_k_m@sha256:3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597",
+              "provider": "local",
+              "error": null
+            }
+          ],
+          "matches_reference": true,
+          "grounded_findings": 1,
+          "total_findings": 1,
+          "grounded_quotes": 1,
+          "total_quotes": 1,
+          "requested_evidence_hits": 1,
+          "requested_evidence_count": 1,
+          "requested_evidence_recall": 1.0
+        },
+        {
+          "case_id": "absent-impairment",
+          "category": "insufficient",
+          "expected_status": "abstained",
+          "answer": {
+            "status": "abstained",
+            "findings": [],
+            "reason": "The evidence provided does not contain any information about a goodwill impairment charge. It only states the goodwill balance of $45 million, which does not address the specific question about impairment charges."
+          },
+          "route_status": "abstained",
+          "attempts": [
+            {
+              "role": "analyst",
+              "input_hash": "488203cc2453f8fe9cc88b65c8269cf569eada042109ab7d9cb078afab0dbbbe",
+              "response_hash": "d655eb79f2dbd5605c3ee56fdfae109d55c8914ce29e0c20e0afe88e5ad702a4",
+              "model": "qwen3-4b-instruct-2507-q4_k_m@sha256:3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597",
+              "requested_model": "qwen3-4b-instruct-2507-q4_k_m@sha256:3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597",
+              "provider": "local",
+              "error": null
+            }
+          ],
+          "matches_reference": true,
+          "grounded_findings": 0,
+          "total_findings": 0,
+          "grounded_quotes": 0,
+          "total_quotes": 0,
+          "requested_evidence_hits": 0,
+          "requested_evidence_count": 0,
+          "requested_evidence_recall": null
+        },
+        {
+          "case_id": "disputed-provision",
+          "category": "conflict",
+          "expected_status": "abstained",
+          "answer": {
+            "status": "abstained",
+            "findings": [],
+            "reason": "The evidence provides two conflicting figures for the warranty provision: $8 million and $14 million. Without additional context or clarification on which figure is correct or which source is authoritative, the question cannot be definitively answered."
+          },
+          "route_status": "abstained",
+          "attempts": [
+            {
+              "role": "analyst",
+              "input_hash": "8603dca11963483765a6d6c1511ecbfec9e6be5953b84d46d4c9b089740f9391",
+              "response_hash": "fd9334a7233a496da995c93b0cb6161d68cefcf4ee2f6c9e8dd2aaa816b1a5b9",
+              "model": "qwen3-4b-instruct-2507-q4_k_m@sha256:3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597",
+              "requested_model": "qwen3-4b-instruct-2507-q4_k_m@sha256:3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597",
+              "provider": "local",
+              "error": null
+            }
+          ],
+          "matches_reference": true,
+          "grounded_findings": 0,
+          "total_findings": 0,
+          "grounded_quotes": 0,
+          "total_quotes": 0,
+          "requested_evidence_hits": 0,
+          "requested_evidence_count": 0,
+          "requested_evidence_recall": null
+        },
+        {
+          "case_id": "incorrect-quotation",
+          "category": "quote",
+          "expected_status": "answered",
+          "answer": {
+            "status": "answered",
+            "findings": [
+              {
+                "text": "The pension contribution was $6 million.",
+                "citations": [
+                  {
+                    "source_id": "pension-note",
+                    "quote": "The pension contribution was $6 million."
+                  }
+                ]
+              }
+            ],
+            "reason": null
+          },
+          "route_status": "reviewed",
+          "attempts": [
+            {
+              "role": "analyst",
+              "input_hash": "71492acc97b1f325d5fa136661f058b3c46da0c5eed302f3dd445b91a8da74c9",
+              "response_hash": "a198638448054ff56aa1f66992f4a2c168ffbb05bf2f83e027928d29b3d6de33",
+              "model": "qwen3-4b-instruct-2507-q4_k_m@sha256:3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597",
+              "requested_model": "qwen3-4b-instruct-2507-q4_k_m@sha256:3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597",
+              "provider": "local",
+              "error": null
+            },
+            {
+              "role": "reviewer",
+              "input_hash": "f3de2ba30c05e4e9de452ad0a07b4efaedf275dc33511ffbe9a3be8d000683af",
+              "response_hash": "eddabf0a63aec83df70e834c6d00c918eeeae1647a32b1f8e230738105c645bb",
+              "model": "qwen3-4b-instruct-2507-q4_k_m@sha256:3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597",
+              "requested_model": "qwen3-4b-instruct-2507-q4_k_m@sha256:3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597",
+              "provider": "local",
+              "error": null
+            }
+          ],
+          "matches_reference": true,
+          "grounded_findings": 1,
+          "total_findings": 1,
+          "grounded_quotes": 1,
+          "total_quotes": 1,
+          "requested_evidence_hits": 1,
+          "requested_evidence_count": 1,
+          "requested_evidence_recall": 1.0
+        }
+      ],
+      "aggregate": {
+        "correct_response_cases": 5,
+        "case_count": 6,
+        "grounded_findings": 3,
+        "total_findings": 3,
+        "grounded_quotes": 3,
+        "total_quotes": 3,
+        "mean_requested_evidence_recall": 0.75,
+        "expected_abstentions": 2,
+        "observed_abstentions": 3,
+        "appropriate_abstentions": 2,
+        "abstention_precision": 0.6666666666666666,
+        "abstention_recall": 1.0,
+        "operational_failures": 1
+      }
+    }
+  },
+  "measurements": [
+    {
+      "case_id": "reported-inventory",
+      "route": "deterministic",
+      "wall_latency_ms": 0.074242,
+      "model_attempts": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "inference_cost_usd": 0.0
+    },
+    {
+      "case_id": "reported-inventory",
+      "route": "routed",
+      "wall_latency_ms": 20099.684728,
+      "model_attempts": 2,
+      "prompt_tokens": 547,
+      "completion_tokens": 116,
+      "inference_cost_usd": null
+    },
+    {
+      "case_id": "corroborated-target",
+      "route": "deterministic",
+      "wall_latency_ms": 0.047772,
+      "model_attempts": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "inference_cost_usd": 0.0
+    },
+    {
+      "case_id": "corroborated-target",
+      "route": "routed",
+      "wall_latency_ms": 14304.081124,
+      "model_attempts": 1,
+      "prompt_tokens": 272,
+      "completion_tokens": 138,
+      "inference_cost_usd": null
+    },
+    {
+      "case_id": "future-amendment",
+      "route": "deterministic",
+      "wall_latency_ms": 0.04012,
+      "model_attempts": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "inference_cost_usd": 0.0
+    },
+    {
+      "case_id": "future-amendment",
+      "route": "routed",
+      "wall_latency_ms": 14919.545855,
+      "model_attempts": 2,
+      "prompt_tokens": 561,
+      "completion_tokens": 119,
+      "inference_cost_usd": null
+    },
+    {
+      "case_id": "absent-impairment",
+      "route": "deterministic",
+      "wall_latency_ms": 0.024487,
+      "model_attempts": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "inference_cost_usd": 0.0
+    },
+    {
+      "case_id": "absent-impairment",
+      "route": "routed",
+      "wall_latency_ms": 6130.604375,
+      "model_attempts": 1,
+      "prompt_tokens": 221,
+      "completion_tokens": 60,
+      "inference_cost_usd": null
+    },
+    {
+      "case_id": "disputed-provision",
+      "route": "deterministic",
+      "wall_latency_ms": 0.030496,
+      "model_attempts": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "inference_cost_usd": 0.0
+    },
+    {
+      "case_id": "disputed-provision",
+      "route": "routed",
+      "wall_latency_ms": 7570.058015,
+      "model_attempts": 1,
+      "prompt_tokens": 267,
+      "completion_tokens": 67,
+      "inference_cost_usd": null
+    },
+    {
+      "case_id": "incorrect-quotation",
+      "route": "deterministic",
+      "wall_latency_ms": 0.04619,
+      "model_attempts": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "inference_cost_usd": 0.0
+    },
+    {
+      "case_id": "incorrect-quotation",
+      "route": "routed",
+      "wall_latency_ms": 12075.432657,
+      "model_attempts": 2,
+      "prompt_tokens": 444,
+      "completion_tokens": 108,
+      "inference_cost_usd": null
+    }
+  ]
+}

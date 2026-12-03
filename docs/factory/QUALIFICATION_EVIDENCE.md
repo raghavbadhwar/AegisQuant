@@ -1,0 +1,95 @@
+# Qualification evidence
+
+## Genuine local inference
+
+The first real inference run used the application at
+`21cb1301e50f88d1496e14f817f486fd768414f3`. Qwen3-4B-Instruct-2507 Q4_K_M ran through
+the loopback provider and llama.cpp b12774 on four CPU threads. The Docker Model Runner
+manifest declared Apache-2.0. The exact model manifest was
+`sha256:8cd2927dc3a33531aa57f2479e2dcfb16e3bf53e31de561a612fcbc3cf6a6893`.
+The GGUF digest was
+`sha256:3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597`.
+The runtime archive digest was
+`sha256:ab5837cca2317cfb7ecb5f85b550934e7355cd9df74cdde6e106581457034dbb`.
+[Model registry](https://hub.docker.com/r/ai/qwen3) · [Runtime release](https://github.com/ggml-org/llama.cpp/releases/tag/b12774)
+
+| Run on the six synthetic regression cases | Correct | Required source recall | Failures | Median case time |
+|---|---:|---:|---:|---:|
+| Deterministic literal extraction | 6/6 | 100% | 0 | — |
+| Qwen3-4B, pinned prompts, 15 s per call | 5/6 | 75% | 1 invalid answer | 13.190 s |
+| Qwen3-4B, grouping-prompt experiment, 15 s per call | 4/6 | 50% | 2 timeouts | 15.041 s |
+
+All published findings retained exact quotes. The original model returned the same exact
+observation twice with one citation each. The contract rejected the duplicate. In a
+targeted warm run with a 30-second call budget, the grouping prompt returned one finding
+with both citations and passed review. The six-case rerun experienced heavier CPU
+contention and two timeouts. The prompt remains an experiment.
+[Original run receipt](evidence/qwen3-4b-synthetic.json) · [Grouping experiment receipt](evidence/qwen3-4b-grouping-synthetic.json)
+
+## Real filing discovery
+
+The Apple Q3 FY2024 and Q3 FY2025 public mirror bodies contain 889,136 and 888,048 bytes
+respectively, matching the sizes on the public EDGAR index. Their digests are
+`85113c39b6f1cbeea1cde2848d3c8e3beb5e0b86de06ac593011a7780c880026` and
+`ec86034c4029ea892d587f95cf5c9c2e3a08228929fbabf269dec3c1cb26d768`. These
+are pinned mirror hashes. Official byte equality remains unverified. Two local capture
+attempts produced two immutable ledger records and retained the actual acquisition URLs.
+[Prior SEC index](https://www.sec.gov/Archives/edgar/data/320193/000032019324000081/0000320193-24-000081-index.htm) · [Current SEC index](https://www.sec.gov/Archives/edgar/data/320193/000032019325000073/0000320193-25-000073-index.htm)
+[Prior mirror](https://github.com/yunethiri/Stocks-MultiAgent/tree/f736630812eb9be3c58ad9bb81e4a6ff415e5ba4) · [Current mirror](https://github.com/xbradmx/CFA_Institute/tree/046ca2356d679721e3299753974f8c00b26e07ef)
+
+The parser primitives identified consolidated net sales of $85.777B and $94.036B, gross
+profit of $39.678B and $43.718B, and inventory of $6.165B and $5.925B. The independent
+calculations found gross margin up 0.233551 percentage points and inventory down $240M.
+The receivables line required additional trade-scope corroboration. A separate reviewer
+verified these results without seeing model outputs or the draft labels. This is an
+exploratory packet-only review by agents of one issuer and two filings. Human labeling
+and a source-disjoint holdout remain open.
+
+EDGAR lists the FY2024 acceptance as 2024-08-01 at 18:03:34 Eastern and the assigned
+filing date as 2024-08-02. The original application rejected this ordering. The
+availability calculation stayed conservative. Direct SEC access returned proxy HTTP 403
+for both EDGAR hosts. The request for an instance-level grant did not complete, and
+the mirror experiment used `user_provided` evidence packets.
+
+### Paired exploratory results on the Apple packets
+
+| Route | Correct out of four | Operational failures |
+|---|---:|---:|
+| Deterministic literal extraction | 2 | 0 |
+| Qwen3-4B, up to 15 seconds per call | 1 | 3 |
+| Qwen3-4B, up to 30 seconds per call | 1 | 3 |
+
+Both model runs correctly abstained on the pre-cutoff packet and timed out on the two
+comparisons and the ambiguous receivables question. The failure receipts retained their
+packet and attempt bindings. The deterministic method correctly abstained on the cutoff
+and ambiguous cases and missed both answerable comparisons. The deadline experiment ran
+on shared CPU, so it does not isolate model throughput. The first three questions share
+one issuer and period. The pre-cutoff question reused the margin evidence and is scored
+in a separate suite of one case. [Frozen packets, labels, route receipts, and paired scores](evidence/apple-q3-exploration/)
+
+To reproduce the score byte for byte on the paired evaluator, run this from the project root.
+
+```bash
+study=docs/factory/evidence/apple-q3-exploration
+.venv/bin/python -m aegis.harness.desk_qualification score \
+  --suite "$study/current.suite.json" --left deterministic \
+  --right "$study/current.qwen3-4b-15s.manifest.json" \
+  | cmp - "$study/current.qwen3-4b-15s.scores.json"
+```
+
+### First factory wave
+
+The factory reviewed and independently tested both patches on base
+`dc6cdbf378a64e2bfc423235017e82e24702a153`.
+
+- C15 preserves an earlier EDGAR acceptance with a later assigned filing date, while
+  maintaining the availability cutoff. It passed three focused cases, 362 isolated
+  application tests, Ruff and mypy. Patch SHA-256
+  `01b047dfa7c68bea1ac04abf5d780c0e18f62eb1c704402f99a3b31771c1a5a8`.
+- C16 adds paired frozen scoring, preserves operating failures, rejects future and
+  mismatched evidence, and exports label-free packets for separate runner processes.
+  It passed five focused cases, 364 isolated application tests, Ruff and mypy.
+  Patch SHA-256 `b1b5a873c5450702883e93c3807a79af42444848c647025b61c52bc5aa615630`.
+
+Two socket-based integration tests passed in the separate real-loopback lane. This keeps
+the factory's isolated verifier network-denied while still exercising actual transport.
