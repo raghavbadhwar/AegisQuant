@@ -22,10 +22,16 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from aegis.contracts import RawDocumentReceipt, canonical_json, canonical_sha256
 from aegis.contracts._base import normalize_ticker
 from aegis.fundamentals.review_backup import verify_review_backup
+from aegis.harness.desk_checkpoint import MAX_CHECKPOINT_BYTES, DeskCheckpoint, DeskCheckpointError
 from aegis.harness.desk_contracts import DeskPacket
 from aegis.harness.model_desk import DeskReceipt, verify_desk_receipt
 from aegis.pit_data.archive import read_artifact_ledger
 from aegis.pit_data.models import PITArtifact
+from apps.terminal_desk import (
+    FILING_DESK_JOURNAL_DIRECTORY,
+    FILING_DESK_RECOVERY_DDL,
+    iter_filing_desk_recoveries,
+)
 from apps.terminal_runs import _decode
 
 ArchiveKind = Literal["archived", "synthetic"]
@@ -42,6 +48,7 @@ _CHUNK = 1024**2
 _HEX = re.compile(r"[0-9a-f]{64}")
 _ACCESSION = re.compile(r"[0-9]{10}-[0-9]{2}-[0-9]{6}")
 _OPERATION_ID = re.compile(r"[A-Za-z0-9_.:-]{1,128}")
+_JOURNAL = re.compile(rf"state/{FILING_DESK_JOURNAL_DIRECTORY}/[0-9a-f]{{64}}\.jsonl")
 _RAW_NAME = re.compile(
     r"(?P<digest>[0-9a-f]{64})\.(?:html|txt|filing-[0-9]{10}-[0-9]{2}-[0-9]{6}\.[0-9a-f]{16}\.json)"
 )
@@ -61,6 +68,7 @@ _TABLES = {
         operation_id TEXT PRIMARY KEY NOT NULL, command_hash TEXT NOT NULL,
         receipt_hash TEXT REFERENCES filing_desk_receipts(receipt_hash)
     )""",
+    "filing_desk_recovery": FILING_DESK_RECOVERY_DDL,
     "thesis_versions": """CREATE TABLE thesis_versions (
         thesis_id TEXT PRIMARY KEY, ticker TEXT NOT NULL, version INTEGER NOT NULL,
         as_of TEXT NOT NULL, thesis_json TEXT NOT NULL, record_hash TEXT NOT NULL,
@@ -184,7 +192,7 @@ def _size(root: int, relative: str) -> int:
 
 
 def _allowed_file(path: str) -> bool:
-    if path in _OPTIONAL:
+    if path in _OPTIONAL or _JOURNAL.fullmatch(path) is not None:
         return True
     pieces = path.split("/")
     if len(pieces) != 4 or pieces[:2] != ["archive", "raw"]:
@@ -254,6 +262,10 @@ def _load_manifest(
     if (
         names != sorted(paths)
         or not all(_allowed_file(path) for path in paths)
+        or any(
+            item.size > MAX_CHECKPOINT_BYTES and _JOURNAL.fullmatch(item.path) is not None
+            for item in manifest.files
+        )
         or manifest.absent != sorted(_OPTIONAL - paths)
         or raw != _manifest_bytes(manifest)
     ):
@@ -290,7 +302,7 @@ def _mkdir(root: Path, where: Path) -> None:
         _directory(root)
 
 
-def _copy_file(source: int, relative: str, root: Path, size: int) -> None:
+def _copy_file(source: int, relative: str, root: Path, size: int, *, journal: bool = False) -> None:
     destination = root / relative
     _mkdir(root, destination.parent)
     flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL
@@ -298,8 +310,16 @@ def _copy_file(source: int, relative: str, root: Path, size: int) -> None:
         _open_file(source, relative) as stream,
         os.fdopen(os.open(destination, flags, 0o600), "wb") as output,
     ):
-        if os.fstat(stream.fileno()).st_size != size:
+        info = os.fstat(stream.fileno())
+        if info.st_size != size:
             raise WorkspaceBackupError("Workspace input changed before it was read.")
+        if journal and (
+            info.st_uid != os.geteuid()
+            or info.st_mode & 0o077
+            or info.st_nlink != 1
+            or size > MAX_CHECKPOINT_BYTES
+        ):
+            raise WorkspaceBackupError("A filing desk journal is not private and bounded.")
         remaining = size
         while remaining:
             block = stream.read(min(_CHUNK, remaining))
@@ -513,7 +533,16 @@ def _database_schema(connection: sqlite3.Connection, tables: set[str]) -> None:
                 )
 
 
-def _check_database(path: Path) -> None:
+def _has_desk_recovery(connection: sqlite3.Connection) -> bool:
+    return (
+        connection.execute(
+            "SELECT 1 FROM sqlite_schema WHERE type='table' AND name='filing_desk_recovery'"
+        ).fetchone()
+        is not None
+    )
+
+
+def _check_database(path: Path, *, archive_kind: ArchiveKind) -> set[str]:
     with path.open("rb") as stream:
         header = stream.read(20)
     if header[:16] != b"SQLite format 3\0" or header[18:20] != b"\x01\x01":
@@ -542,12 +571,18 @@ def _check_database(path: Path) -> None:
             ):
                 _decode(row)
         else:
-            _database_schema(connection, {"filing_desk_receipts", "filing_desk_operations"})
-            _check_desk_rows(connection)
+            tables = {"filing_desk_receipts", "filing_desk_operations"}
+            if _has_desk_recovery(connection):
+                tables.add("filing_desk_recovery")
+            _database_schema(connection, tables)
+            return _check_desk_rows(connection, path.parent, archive_kind)
+    return set()
 
 
-def _check_desk_rows(connection: sqlite3.Connection) -> None:
-    verified: set[str] = set()
+def _check_desk_rows(
+    connection: sqlite3.Connection, state: Path, archive_kind: ArchiveKind
+) -> set[str]:
+    verified: dict[str, str] = {}
     for key, evidence, receipt_json in connection.execute(
         "SELECT receipt_hash, evidence_json, receipt_json FROM filing_desk_receipts"
     ):
@@ -556,7 +591,7 @@ def _check_desk_rows(connection: sqlite3.Connection) -> None:
         if key in verified or key != receipt.receipt_hash:
             raise WorkspaceBackupError("A filing desk receipt does not match its index.")
         verify_desk_receipt(receipt, packet)
-        verified.add(key)
+        verified[key] = canonical_sha256(packet)
     operations: set[str] = set()
     for operation, command_hash, receipt_hash in connection.execute(
         "SELECT operation_id, command_hash, receipt_hash FROM filing_desk_operations"
@@ -571,19 +606,49 @@ def _check_desk_rows(connection: sqlite3.Connection) -> None:
         ):
             raise WorkspaceBackupError("A filing desk operation has an invalid receipt binding.")
         operations.add(operation)
+    paths: set[str] = set()
+    if _has_desk_recovery(connection):
+        for recovery in iter_filing_desk_recoveries(connection):
+            if recovery.packet.dataset_kind != archive_kind or recovery.journal_path in paths:
+                raise WorkspaceBackupError("A filing desk recovery has an invalid archive binding.")
+            try:
+                final = DeskCheckpoint.inspect(
+                    state / recovery.journal_path, recovery.packet, association=recovery.association
+                )
+            except (DeskCheckpointError, OSError) as exc:
+                raise WorkspaceBackupError(
+                    "A required filing desk journal is missing or invalid."
+                ) from exc
+            indexed = recovery.receipt_hash
+            if indexed is not None and (
+                final is None
+                or final.receipt_hash != indexed
+                or verified.get(indexed) != recovery.packet_hash
+            ):
+                raise WorkspaceBackupError(
+                    "The filing desk journal does not match its indexed receipt."
+                )
+            paths.add(recovery.journal_path)
+    return paths
 
 
 def _verify_staged(stage: Path, manifest: _Manifest) -> None:
     paths = {item.path for item in manifest.files}
     with _open_root(stage) as root:
         _inventory(root, paths)
+    journals: set[str] = set()
     for entry in manifest.files:
         if _fingerprint(stage, entry.path) != entry:
             raise WorkspaceBackupError(
                 "Workspace file size or SHA-256 does not match its manifest."
             )
-        if entry.path.startswith("state/"):
-            _check_database(stage / entry.path)
+        if entry.path in {f"state/{name}" for name in _STATE}:
+            journals.update(
+                f"state/{path}"
+                for path in _check_database(stage / entry.path, archive_kind=manifest.archive_kind)
+            )
+    if journals != {path for path in paths if _JOURNAL.fullmatch(path) is not None}:
+        raise WorkspaceBackupError("The journal payload does not match its indexed operations.")
     archived = {path.removeprefix("archive/") for path in paths if path.startswith("archive/")}
     if archived != _archive_files(stage / "archive"):
         raise WorkspaceBackupError("The filing archive payload does not match its indexed sources.")
@@ -681,6 +746,8 @@ def backup_workspace(
                 relative = f"state/{name}"
                 _snapshot_database(source, stage / relative, budget)
                 paths.add(relative)
+        if "state/filing-desk.sqlite" in paths:
+            paths.update(_copy_desk_journals(state, stage / "state", budget))
         with _open_root(archive) as source_root:
             paths.update(
                 f"archive/{path}" for path in _copy_archive(source_root, stage / "archive", budget)
@@ -700,6 +767,26 @@ def backup_workspace(
             len(paths),
             sum(item.size for item in manifest.files),
         )
+
+
+def _copy_desk_journals(state: Path, staged_state: Path, budget: _Budget) -> set[str]:
+    paths: set[str] = set()
+    with closing(_readonly(staged_state / "filing-desk.sqlite", immutable=True)) as connection:
+        if not _has_desk_recovery(connection):
+            return paths
+        with _open_root(state) as source:
+            for recovery in iter_filing_desk_recoveries(connection):
+                relative = recovery.journal_path
+                try:
+                    size = _size(source, relative)
+                    budget.reserve(size)
+                    _copy_file(source, relative, staged_state, size, journal=True)
+                except OSError as exc:
+                    raise WorkspaceBackupError(
+                        "A required filing desk journal is missing or invalid."
+                    ) from exc
+                paths.add(f"state/{relative}")
+    return paths
 
 
 def _write_manifest(stage: Path, manifest: _Manifest) -> None:

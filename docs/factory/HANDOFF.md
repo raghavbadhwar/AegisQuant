@@ -37,6 +37,14 @@ The exact release passed 485 application tests, five browser journeys,
 Ruff, mypy, offline smoke and deterministic replay.
 [Factory receipt](evidence/qualification-passages/C27-factory-receipt.json) · [Branch CI](https://github.com/raghavbadhwar/AegisQuant/actions/runs/47069609052) · [PR CI](https://github.com/raghavbadhwar/AegisQuant/actions/runs/47069619215)
 
+C26 adds terminal API recovery for durable model stages and quiesced
+workspace restore. Independent re-review verified that the repaired journal
+rejects both ineligible saved evidence and a final approval that contradicts
+the recorded reviewer. A pinned local Qwen trial resumed at the reviewer.
+The reviewer timed out, and a later offline retry reproduced the failed
+receipt byte for byte. The browser still uses the legacy request flow.
+[Review, exact factory receipt and live trial](evidence/terminal-desk-recovery/) · [API and restore commands](../../apps/terminal/README.md#recover-a-filing-desk-operation)
+
 The terminal adapts Vibe-Trading's prompt, plan, saved review and cost
 comparison workflows. The harness applies Harness²'s replay and evaluation
 approach through reproducible candidate trials and human-controlled policy
@@ -55,13 +63,10 @@ became eligible after those quarters.
 
 1. Start from the draft PR branch. Read `AGENTS.md`, the frozen rubric and
    the evidence log. Confirm the exact remote commit before editing.
-2. Finish C26 terminal filing-review recovery. Its sealed suite covers restart,
-   uncertain calls, final publication failure and quiesced restore. Independent
-   review found that the first candidate accepted an ineligible saved quote
-   and an approval that contradicted the saved reviewer. Require exact repaired
-   bytes, a fresh independent acceptance decision and full release verification.
-   Then wire the browser to the API's opt-in recovery with compatible older
-   drafts. Keep the same operation ID across interruption and reload.
+2. Wire the browser to the C26 API's opt-in recovery. Preserve the mode of
+   older drafts and keep the same operation ID across interruption and reload.
+   Verify response loss, restore, final receipt lookup and explicit restart
+   in the normal browser workflow.
 3. Capture original filings using authorized access. Freeze issuer-disjoint
    packets and independent labels before tuning or evaluation. Run the
    deterministic baseline, incumbent, challenger and native comparator on

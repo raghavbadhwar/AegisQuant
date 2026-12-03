@@ -67,6 +67,28 @@ The backend publishes typed route contracts at `/openapi.json`. The React client
 same local origin and the Python engine supplies all authoritative financial figures. See the
 [build state](../../docs/factory/STATE.md) for qualification and pending external work.
 
+## Recover a filing desk operation
+
+API clients starting a review can send `resumable: true` and a unique
+`operation_id` with `POST /v1/filings/desk`. After an interruption, resend
+the same command and ID. The terminal returns a completed receipt or resumes
+at the next stage with the frozen evidence and matching model configuration.
+If it cannot determine the outcome of a previous call, it returns HTTP 409.
+This option is available through the API.
+
+Stop the terminal and archive writers before creating a workspace backup. The
+bundle includes local filing data, state and resumable desk journals. Use the
+manifest digest printed by the backup in both verification and restore, then
+point `AEGIS_TERMINAL_STATE` and `AEGIS_PIT_ARCHIVE` at the restored
+`state` and `archive` directories.
+
+```bash
+.venv/bin/python -m apps.terminal_backup backup /path/new-bundle \
+  --state run_data/terminal --archive data/pit --archive-kind archived --quiesced
+.venv/bin/python -m apps.terminal_backup verify /path/new-bundle --sha256 DIGEST
+.venv/bin/python -m apps.terminal_backup restore /path/new-bundle /path/new-workspace --sha256 DIGEST
+```
+
 ## Browser verification
 
 ```bash

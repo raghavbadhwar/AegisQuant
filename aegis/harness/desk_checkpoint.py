@@ -12,17 +12,39 @@ from typing import Annotated, BinaryIO, Literal
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from aegis.contracts import canonical_json, canonical_sha256
-from aegis.harness.desk_contracts import DeskPacket, Digest
-from aegis.harness.model_desk import DeskAttempt, DeskReceipt, Role, verify_desk_receipt
+from aegis.harness.desk_contracts import (
+    DeskAnswer,
+    DeskPacket,
+    DeskReview,
+    Digest,
+    verify_desk_answer,
+)
+from aegis.harness.desk_selection import (
+    Alias,
+    SelectionCatalog,
+    build_selection_catalog,
+    parse_selection,
+    parse_selection_review,
+)
+from aegis.harness.model_desk import (
+    DeskAttempt,
+    DeskReceipt,
+    ResponseMode,
+    Role,
+    _invocation_input,
+    _no_evidence,
+    failed_desk_receipt,
+    verify_desk_receipt,
+)
 
 _MAX_RECORDS = 6
 _MAX_RECORD_BYTES = 256 * 1024
-_MAX_FILE_BYTES = 512 * 1024
+MAX_CHECKPOINT_BYTES = 512 * 1024
 _SCHEMA = "aegis-desk-checkpoint-v1"
 _ROLES: tuple[Role, ...] = ("analyst", "reviewer")
 _INVALID = "Desk journal state failed integrity validation."
 
-RecordKind = Literal["binding", "claim", "outcome", "final"]
+RecordKind = Literal["reservation", "binding", "claim", "outcome", "final"]
 
 
 class DeskCheckpointError(RuntimeError):
@@ -36,6 +58,15 @@ class _CheckModel(BaseModel):
 class _Binding(_CheckModel):
     schema_version: Literal["aegis-desk-checkpoint-v1"]
     fingerprint: Digest
+
+
+class _TerminalBinding(_Binding):
+    response_mode: ResponseMode
+    policy_release_hash: Digest | None
+
+
+class _Reservation(_CheckModel):
+    association: Digest
 
 
 class _Claim(_CheckModel):
@@ -58,6 +89,122 @@ class DeskStageOutcome(_CheckModel):
         return self
 
 
+class _TerminalReplay:
+    """Check the transcript using the frozen packet, without model access."""
+
+    def __init__(self, packet: DeskPacket, binding: _TerminalBinding) -> None:
+        self._packet = packet
+        self._binding = binding
+        self._payload: dict[str, object] | None = None
+        self._catalog: SelectionCatalog | None = None
+        self._aliases: tuple[Alias, ...] | None = None
+        self._proposal: DeskAnswer | None = None
+        self._review: DeskReview | None = None
+
+    def _analyst_payload(self) -> dict[str, object]:
+        eligible = self._packet.eligible()
+        if not eligible:
+            raise ValueError(_INVALID)
+        if self._binding.response_mode == "selection-v1":
+            self._catalog = build_selection_catalog(self._packet)
+            return self._catalog.payload(self._packet)
+        return {
+            "question": self._packet.question,
+            "as_of": self._packet.as_of.isoformat(),
+            "evidence": [
+                {
+                    "source_id": item.source_id,
+                    "available_at": item.available_at.isoformat(),
+                    "text": item.text,
+                }
+                for item in eligible
+            ],
+        }
+
+    def check_claim(self, claim: _Claim) -> None:
+        if claim.role == "analyst":
+            self._payload = payload = self._analyst_payload()
+        else:
+            if (
+                self._payload is None
+                or self._proposal is None
+                or self._proposal.status != "answered"
+            ):
+                raise ValueError(_INVALID)
+            if self._catalog is not None:
+                payload = self._payload | {"selected": self._aliases}
+            else:
+                payload = self._payload | {"candidate": self._proposal.model_dump(mode="json")}
+        *_, expected = _invocation_input(claim.role, payload, self._binding.response_mode)
+        if claim.input_hash != expected:
+            raise ValueError(_INVALID)
+
+    def check_outcome(self, outcome: DeskStageOutcome) -> None:
+        reply = outcome.reply
+        if reply is None:
+            return
+        if outcome.attempt.role == "analyst":
+            if self._catalog is None:
+                self._proposal = DeskAnswer.model_validate_json(reply)
+                normalized = canonical_json(self._proposal)
+            else:
+                self._aliases = parse_selection(reply)
+                self._proposal = self._catalog.expand(self._aliases)
+                normalized = canonical_json({"select": self._aliases})
+            verify_desk_answer(self._packet, self._proposal)
+        elif self._catalog is None:
+            self._review = DeskReview.model_validate_json(reply)
+            normalized = canonical_json(self._review)
+        else:
+            self._review = parse_selection_review(reply)
+            normalized = canonical_json({"accept": self._review.accepted})
+        if normalized != reply:
+            raise ValueError(_INVALID)
+
+    def check_final(self, receipt: DeskReceipt) -> None:
+        selection = receipt.selection
+        compact = self._binding.response_mode == "selection-v1"
+        application = receipt.policy_application
+        if (
+            compact != (selection is not None)
+            or (selection is not None and selection.selected_aliases != self._aliases)
+            or receipt.review != self._review
+        ):
+            raise ValueError(_INVALID)
+        if not receipt.attempts:
+            # Standard receipt verification independently reproduces a compact catalog failure.
+            if self._packet.eligible():
+                if not compact or receipt.error != "selection_evidence":
+                    raise ValueError(_INVALID)
+            elif (
+                receipt.status != "abstained"
+                or receipt.answer != _no_evidence(self._packet, self._binding.response_mode).answer
+            ):
+                raise ValueError(_INVALID)
+        elif receipt.attempts[-1].status == "failed":
+            if self._review is not None or application is not None:
+                raise ValueError(_INVALID)
+        elif self._review is None:
+            if (
+                self._proposal is None
+                or self._proposal.status != "abstained"
+                or receipt.answer != self._proposal
+            ):
+                raise ValueError(_INVALID)
+        elif not self._review.accepted:
+            if receipt.answer != DeskAnswer(status="abstained", reason=self._review.reason):
+                raise ValueError(_INVALID)
+        elif self._binding.policy_release_hash is None:
+            if application is not None or receipt.answer != self._proposal:
+                raise ValueError(_INVALID)
+        elif (
+            application is None
+            or application.release_hash != self._binding.policy_release_hash
+            or application.reviewed_proposal != self._proposal
+        ):
+            raise ValueError(_INVALID)
+
+
 class _Record(_CheckModel):
     kind: RecordKind
     previous_hash: Digest | None
@@ -65,13 +212,60 @@ class _Record(_CheckModel):
     record_hash: Digest
 
 
+@contextmanager
+def _locked_file(path: Path, *, create: int = 0, read_only: bool = False) -> Iterator[BinaryIO]:
+    try:
+        import fcntl
+    except ImportError:
+        raise DeskCheckpointError("Desk journals require local advisory file locking.") from None
+    try:
+        access = os.O_RDONLY if read_only else os.O_RDWR
+        fd = os.open(path, create | access | os.O_NOFOLLOW | os.O_NONBLOCK, 0o600)
+    except FileExistsError:
+        # Only an exclusive reservation attempts to create a new entry.
+        if create & os.O_EXCL:
+            raise
+        raise DeskCheckpointError("Desk journal must be a private regular file.") from None
+    except OSError:
+        raise DeskCheckpointError("Desk journal must be a private regular file.") from None
+    with os.fdopen(fd, "rb" if read_only else "r+b") as file:
+        details = os.fstat(fd)
+        if (
+            not stat.S_ISREG(details.st_mode)
+            or details.st_uid != os.geteuid()
+            or details.st_mode & 0o077
+            or details.st_nlink != 1
+        ):
+            raise DeskCheckpointError("Desk journal must be a private regular file.")
+        try:
+            lock = fcntl.LOCK_SH if read_only else fcntl.LOCK_EX
+            fcntl.flock(fd, lock | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise DeskCheckpointError("Another process is using this desk journal.") from None
+        except OSError:
+            raise DeskCheckpointError("Desk journal could not be locked.") from None
+        if create and details.st_size == 0:
+            directory = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY)
+            try:
+                os.fsync(directory)
+            finally:
+                os.close(directory)
+        yield file
+
+
 class DeskCheckpoint:
     """An append-only journal. One owner holds the same inode until output publication."""
 
-    def __init__(self, file: BinaryIO, packet: DeskPacket) -> None:
+    def __init__(
+        self, file: BinaryIO, packet: DeskPacket, association: Digest | None = None
+    ) -> None:
         self._file = file
         self._packet = packet
+        self._association = association
+        self._reserved = False
+        self._max_records = _MAX_RECORDS + int(association is not None)
         self._binding: _Binding | None = None
+        self._terminal_replay: _TerminalReplay | None = None
         self._pending: _Claim | None = None
         self._outcome: dict[Role, DeskStageOutcome] = {}
         self._final: DeskReceipt | None = None
@@ -83,40 +277,12 @@ class DeskCheckpoint:
 
     @classmethod
     @contextmanager
-    def open(cls, path: Path, packet: DeskPacket) -> Iterator[DeskCheckpoint]:
-        try:
-            import fcntl
-        except ImportError:
-            raise DeskCheckpointError(
-                "Desk journals require local advisory file locking."
-            ) from None
-        try:
-            fd = os.open(path, os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW | os.O_NONBLOCK, 0o600)
-        except OSError:
-            raise DeskCheckpointError("Desk journal must be a private regular file.") from None
-        with os.fdopen(fd, "r+b") as file:
-            details = os.fstat(fd)
-            if (
-                not stat.S_ISREG(details.st_mode)
-                or details.st_uid != os.geteuid()
-                or details.st_mode & 0o077
-                or details.st_nlink != 1
-            ):
-                raise DeskCheckpointError("Desk journal must be a private regular file.")
-            try:
-                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            except BlockingIOError:
-                raise DeskCheckpointError("Another process is using this desk journal.") from None
-            except OSError:
-                raise DeskCheckpointError("Desk journal could not be locked.") from None
-            if details.st_size == 0:
-                # A first model claim is durable only if the directory entry also survives.
-                directory = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY)
-                try:
-                    os.fsync(directory)
-                finally:
-                    os.close(directory)
-            journal = cls(file, packet)
+    def open(
+        cls, path: Path, packet: DeskPacket, *, association: Digest | None = None
+    ) -> Iterator[DeskCheckpoint]:
+        # A terminal journal must already exist under its indexed operation.
+        with _locked_file(path, create=os.O_CREAT if association is None else 0) as file:
+            journal = cls(file, packet, association)
             journal._read()
             if journal._pending is not None:
                 raise DeskCheckpointError(
@@ -124,14 +290,42 @@ class DeskCheckpoint:
                 )
             yield journal
 
+    @classmethod
+    def reserve(cls, path: Path, packet: DeskPacket, *, association: Digest) -> None:
+        """Reserve an unindexed operation while its database write lock is held."""
+        try:
+            with _locked_file(path, create=os.O_CREAT | os.O_EXCL) as file:
+                cls(file, packet, association)._append("reservation", {"association": association})
+        except FileExistsError:
+            # A process may have died between the journal fsync and database commit.
+            with _locked_file(path) as file:
+                journal = cls(file, packet, association)
+                journal._read()
+                if journal._records != 1:
+                    raise DeskCheckpointError(_INVALID) from None
+
+    @classmethod
+    def inspect(cls, path: Path, packet: DeskPacket, *, association: Digest) -> DeskReceipt | None:
+        """Verify an existing terminal journal offline, including a valid uncertain tail."""
+        with _locked_file(path, read_only=True) as file:
+            journal = cls(file, packet, association)
+            journal._read()
+            return journal.final_receipt
+
+    @property
+    def final_receipt(self) -> DeskReceipt | None:
+        return self._final
+
     def _read(self) -> None:
-        payload = self._file.read(_MAX_FILE_BYTES + 1)
+        payload = self._file.read(MAX_CHECKPOINT_BYTES + 1)
         if not payload:
+            if self._association is not None:
+                raise DeskCheckpointError(_INVALID)
             return
-        if len(payload) > _MAX_FILE_BYTES or not payload.endswith(b"\n"):
+        if len(payload) > MAX_CHECKPOINT_BYTES or not payload.endswith(b"\n"):
             raise DeskCheckpointError(_INVALID)
         records = payload[:-1].split(b"\n")
-        if len(records) > _MAX_RECORDS:
+        if len(records) > self._max_records:
             raise DeskCheckpointError(_INVALID)
         try:
             for line in records:
@@ -153,10 +347,34 @@ class DeskCheckpoint:
     def _apply(self, kind: RecordKind, payload: dict[str, object]) -> None:
         if self._final is not None:
             raise ValueError(_INVALID)
-        if kind == "binding":
+        if kind == "reservation":
+            reservation = _Reservation.model_validate(payload)
+            if self._head is not None or reservation.association != self._association:
+                raise ValueError(_INVALID)
+            self._reserved = True
+        elif self._association is not None and not self._reserved:
+            raise ValueError(_INVALID)
+        elif kind == "binding":
             if self._binding is not None:
                 raise ValueError(_INVALID)
-            self._binding = _Binding.model_validate(payload)
+            if self._reserved:
+                terminal_binding = _TerminalBinding.model_validate(payload)
+                self._binding = terminal_binding
+                self._terminal_replay = _TerminalReplay(self._packet, terminal_binding)
+            else:
+                self._binding = _Binding.model_validate(payload)
+        elif kind == "final":
+            final = DeskReceipt.model_validate_json(canonical_json(payload))
+            if (
+                self._pending is not None
+                or final.attempts != self._attempts()
+                or (self._binding is None and not self._unbound_terminal_failure(final))
+            ):
+                raise ValueError(_INVALID)
+            verify_desk_receipt(final, self._packet)
+            if self._terminal_replay is not None:
+                self._terminal_replay.check_final(final)
+            self._final = final
         elif self._binding is None:
             raise ValueError(_INVALID)
         elif kind == "claim":
@@ -169,20 +387,36 @@ class DeskCheckpoint:
                 or (resumed and self._outcome["analyst"].attempt.status != "completed")
             ):
                 raise ValueError(_INVALID)
+            if self._terminal_replay is not None:
+                self._terminal_replay.check_claim(claim)
             self._pending = claim
         elif kind == "outcome":
             result = DeskStageOutcome.model_validate(payload)
             attempt = result.attempt
             if self._pending != _Claim(role=attempt.role, input_hash=attempt.input_hash):
                 raise ValueError(_INVALID)
+            if self._terminal_replay is not None:
+                self._terminal_replay.check_outcome(result)
             self._outcome[attempt.role] = result
             self._pending = None
-        else:
-            final = DeskReceipt.model_validate_json(canonical_json(payload))
-            if self._pending is not None or final.attempts != self._attempts():
-                raise ValueError(_INVALID)
-            verify_desk_receipt(final, self._packet)
-            self._final = final
+
+    def _unbound_terminal_failure(self, receipt: DeskReceipt) -> bool:
+        if not self._reserved:
+            return False
+        match receipt.error:
+            case "response_configuration" if receipt.selection is not None:
+                return False
+            case (
+                "provider_configuration"
+                | "policy_configuration"
+                | "response_configuration" as error
+            ):
+                return (
+                    receipt.answer
+                    == failed_desk_receipt(self._packet, error, selection=receipt.selection).answer
+                )
+            case _:
+                return False
 
     def _attempts(self) -> tuple[DeskAttempt, ...]:
         return tuple(item.attempt for item in self._outcome.values())
@@ -195,8 +429,8 @@ class DeskCheckpoint:
         data = (canonical_json(fields | {"record_hash": digest}) + "\n").encode()
         if (
             len(data) > _MAX_RECORD_BYTES
-            or self._size + len(data) > _MAX_FILE_BYTES
-            or self._records >= _MAX_RECORDS
+            or self._size + len(data) > MAX_CHECKPOINT_BYTES
+            or self._records >= self._max_records
         ):
             raise DeskCheckpointError("Desk journal exceeded its record budget.")
         try:
@@ -229,10 +463,18 @@ class DeskCheckpoint:
                 provider.get("model"),
                 provider.get("expected_model"),
             )
-        fingerprint = canonical_sha256(identity)
+        data: dict[str, object] = {
+            "schema_version": _SCHEMA,
+            "fingerprint": canonical_sha256(identity),
+        }
+        if self._reserved:
+            data.update(
+                response_mode=identity.get("response_mode"),
+                policy_release_hash=identity.get("policy"),
+            )
         if self._binding is None:
-            self._append("binding", {"schema_version": _SCHEMA, "fingerprint": fingerprint})
-        elif fingerprint != self._binding.fingerprint:
+            self._append("binding", data)
+        elif data != self._binding.model_dump():
             raise DeskCheckpointError("Desk journal binding does not match this run.")
         for attempt in self._attempts():
             self._check_attempt_identity(attempt)
@@ -269,7 +511,7 @@ class DeskCheckpoint:
             raise DeskCheckpointError(_INVALID)
 
     def finish(self, receipt: DeskReceipt) -> DeskReceipt:
-        if self._binding is None:
+        if self._binding is None and not self._unbound_terminal_failure(receipt):
             raise DeskCheckpointError(
                 "Desk journal requires a valid provider and policy configuration."
             )

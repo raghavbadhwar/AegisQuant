@@ -1,0 +1,26 @@
+{
+  "base_release": "46b95f7d575fd0eab07d543d6854299df8f98aa7",
+  "bundle": {
+    "file_count": 9,
+    "manifest_sha256": "aa933dc82891cff42c36574fd1868b7ee67f34c8afad3c0eb23e0ddd54743d5c",
+    "schema_version": "aegis-terminal-workspace-v1",
+    "total_bytes": 76259
+  },
+  "calls": [
+    "interrupted analyst",
+    "resumed reviewer"
+  ],
+  "candidate_sha256": "5a9afe19b53a36e027e66c81861bab88d4f120a16aa7a049390d8fdd1558ed00",
+  "dataset_kind": "synthetic",
+  "first_process_exit": 75,
+  "model_file_sha256": "3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597",
+  "model_server_archive_sha256": "ab5837cca2317cfb7ecb5f85b550934e7355cd9df74cdde6e106581457034dbb",
+  "offline_receipt_byte_identical": true,
+  "packet_hash": "65780e5dcad08ce826e4a9c8c837b5ebe3fd1ad33474d06687589dccb63cdd86",
+  "patch_sha256": "3123ae5208dd3974c92edc651eb69ae8aacdc90c1380a6e876d103881a0a4557",
+  "project": "AegisQuant",
+  "receipt_hash": "b3ffbd303152809580be04340e2b1e3ee715ba76475c0b404e05559aead41dc8",
+  "reviewer_provider_code": "timeout",
+  "status": "failed",
+  "verified_and_restored_identical_bundle_receipt": true
+}

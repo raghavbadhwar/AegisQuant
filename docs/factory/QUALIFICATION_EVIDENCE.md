@@ -319,3 +319,19 @@ The handoff passed Ruff, formatting, mypy and 483 isolated application tests.
 Patch SHA-256
 `38994490a5bc6e135f96c167f45980fcee9b67020229796649d2d76dd0d6499d`.
 [Factory receipt](evidence/qualification-passages/C27-factory-receipt.json)
+
+### Terminal filing review recovery
+
+C26 freezes the filing packet and durable model stages for an opt-in terminal
+API operation. It validates saved replies and final decisions offline, and
+preserves the journals through quiesced workspace backup and restore.
+Independent review rejected two semantic inconsistencies in the initial patch.
+The repaired candidate refused both, passed 52 scoped independent checks and
+replayed an existing C24 CLI receipt byte for byte. The factory passed 483
+isolated application tests with Ruff, formatting and mypy.
+
+A live local Qwen trial restored the completed analyst stage and issued only
+the next reviewer request. The reviewer timed out and the terminal later
+returned the same explicit failed receipt with the model server stopped. The
+trial used synthetic source filings and earns no additional rubric points.
+[Rejected and approved reviews, trial and exact receipts](evidence/terminal-desk-recovery/)
