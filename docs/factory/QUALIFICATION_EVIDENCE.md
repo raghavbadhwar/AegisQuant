@@ -221,3 +221,19 @@ The two new issuers use agent-normalized indexed SEC text with independent
 agent finance review. Official archive bytes, human labels, and a prospective
 holdout remain open. The experimental prompt remains unpromoted.
 [Probe and finance review](evidence/reviewer-scope-probe/)
+
+### Archived policy approval replay
+
+C22 binds the original observations and approval history in an archived desk
+release. Approval and activation replay the reports across the lineage without
+model access. The first candidate applied its archived size limit to legacy
+synthetic releases and failed independent review. The repair restored the legacy
+activation, approval and parent paths. Independent recheck accepted the archived
+limit at 4 MiB and rejected files one byte over the limit. It also rejected
+altered trial outcomes and reordered or substituted ancestors under recalculated
+hashes. Two generations and rollback were verified with scripted observations.
+
+The final patch passed four sealed acceptance tests, nine additional independent
+checks, Ruff, mypy and 448 isolated application tests. Patch SHA-256
+`2546da89017d1148d92f764ddb2bab24a38d67690a3196db34c38da8895fdbbf`.
+[Factory receipt](evidence/policy-replay/C22-factory-receipt.json) · [Approval workflow](DESK_LEARNING.md)

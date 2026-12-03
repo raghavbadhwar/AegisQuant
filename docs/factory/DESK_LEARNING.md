@@ -16,8 +16,9 @@ amounts and attach sources containing the same exact sentence. [Harness² refere
    and zero case-level regressions in both splits, with both answered and abstained cases.
    The splits use different reviewers and share no packet or eligible excerpt hashes.
 4. **Approve and reuse.** An independent local operator can approve a passing report.
-   Configure the new release explicitly. The next cycle starts from its policy and blocks
-   holdouts that share evidence with the approved lineage.
+   For archived evidence, approval and activation replay each generation from its original
+   observations. The next cycle starts from the verified policy and blocks holdouts that
+   share evidence with the approved lineage.
 
 The runner executes these comparisons offline using existing model receipts. No labels go
 to the model provider. The active policy can only append exact eligible quotes to a reviewed
@@ -54,24 +55,43 @@ source-ID and quote pairs.
 
 .venv/bin/python -m apps.model_desk evolve \
   --discovery discovery/*.json --holdout holdout/*.json --out report.json
+```
 
+For archived evidence, approve against the same observations and preserve their order.
+
+```bash
+.venv/bin/python -m apps.model_desk approve \
+  --report report.json --discovery discovery/*.json --holdout holdout/*.json \
+  --approver independent-operator-id --out release.json
+```
+
+The synthetic demo keeps its original approval command.
+
+```bash
 .venv/bin/python -m apps.model_desk approve \
   --report report.json --approver independent-operator-id --out release.json
 ```
 
-Pass `--parent /path/to/current-release.json` to evolve from the active policy. Preserve
-all reports, including rejected proposals. Set aside new holdouts when iterating on a
-reported failure. The CLI identifies reuse by exact packet and eligible excerpt hashes,
-so the evaluator should also group related filings and separate their dates when building
-data splits. The operator supplies reviewer IDs and dataset classifications. The hashes
-verify artifact integrity. Identity and the integrity of the operator's release directory
-depend on local access controls.
+Pass `--parent /path/to/current-release.json` to evolve from the active policy. For
+archived approval pass that same parent again. The release includes the observations,
+approvals and parent digests for the complete lineage. Verification bounds the release
+to 4 MiB and eight generations, with up to 32 observations per split. Preserve all
+reports, including rejected proposals, and set aside new holdouts for subsequent work.
+Group related filings and separate their dates when building splits. The CLI checks
+reuse of exact packet and eligible excerpt hashes. The operator supplies reviewer IDs
+and dataset classification. Authentication of the operator and verification of the
+filing origin depend on the surrounding access and acquisition controls.
 
 Set `AEGIS_DESK_POLICY_RELEASE=/absolute/path/to/release.json` in the filing desk process
 to use an approved release. A synthetic release applies only to synthetic packets. To roll
 back, point at the prior release or clear the variable to restore the baseline. The selected
 release stays outside historical replay. An unreadable, invalid or mismatched release
 returns an explicit configuration failure before model inference.
+
+To migrate an older archived report, approve it with the original observations.
+For a child report, migrate the parent first and re-run `evolve` against the verified
+parent proof, then approve from that same parent and the original child observations.
+Older receipt files retain their original hashes and still verify offline.
 
 Real qualification still requires independent archived filing examples, reviewer agreement,
 an explicitly configured model, and a prospective comparison with the same baseline.

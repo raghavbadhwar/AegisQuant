@@ -5,7 +5,7 @@ from __future__ import annotations
 import os
 from collections.abc import Sequence
 from pathlib import Path
-from typing import Annotated, Literal
+from typing import TYPE_CHECKING, Annotated, Literal
 
 from pydantic import AwareDatetime, StringConstraints, model_validator
 
@@ -19,6 +19,9 @@ from aegis.harness.desk_policy import (
 )
 from aegis.harness.model_desk import DeskReceipt, verify_desk_receipt
 from aegis.quant_research.hashing import build_hashed
+
+if TYPE_CHECKING:
+    from aegis.harness.desk_promotion import ArchivedDeskRelease
 
 ReviewerId = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
 Edit = Literal["abstain_on_amount_conflict", "cite_matching_sources"]
@@ -99,9 +102,9 @@ def configured_desk_policy(
     path = os.environ.get("AEGIS_DESK_POLICY_RELEASE")
     if path is None:
         return None
-    release = DeskRelease.model_validate_json(Path(path).read_bytes())
-    if release.report.dataset_kind != dataset_kind:
-        raise ValueError("The selected policy release applies to a different dataset kind.")
+    from aegis.harness.desk_promotion import load_desk_policy_release
+
+    release = load_desk_policy_release(Path(path), dataset_kind=dataset_kind)
     return release.policy(), release.content_hash
 
 
@@ -165,9 +168,33 @@ def learn_desk_policy(
     discovery: Sequence[DeskObservation],
     holdout: Sequence[DeskObservation],
     *,
-    parent: DeskRelease | None = None,
+    parent: DeskRelease | ArchivedDeskRelease | None = None,
 ) -> DeskLearningReport:
     """Replay bounded policy edits offline. Select a composition before scoring holdout."""
+    if parent is None:
+        return _learn_desk_policy(discovery, holdout, parent=None, parent_hash=None)
+    if isinstance(parent, DeskRelease):
+        if parent.report.dataset_kind == "archived":
+            raise ValueError("An archived parent requires a replayable release with observations.")
+        return _learn_desk_policy(
+            discovery, holdout, parent=parent, parent_hash=parent.content_hash
+        )
+
+    from aegis.harness.desk_promotion import verify_archived_desk_release
+
+    verified = verify_archived_desk_release(parent)
+    return _learn_desk_policy(
+        discovery, holdout, parent=verified.approval, parent_hash=verified.content_hash
+    )
+
+
+def _learn_desk_policy(
+    discovery: Sequence[DeskObservation],
+    holdout: Sequence[DeskObservation],
+    *,
+    parent: DeskRelease | None,
+    parent_hash: Digest | None,
+) -> DeskLearningReport:
     known, known_excerpts, discovery_reviewers = _fingerprints(discovery)
     fresh, fresh_excerpts, holdout_reviewers = _fingerprints(holdout)
     if known & fresh or known_excerpts & fresh_excerpts or discovery_reviewers & holdout_reviewers:
@@ -229,7 +256,7 @@ def learn_desk_policy(
     return build_hashed(
         DeskLearningReport,
         dataset_kind=dataset_kind,
-        parent_release_hash=parent.content_hash if parent is not None else None,
+        parent_release_hash=parent_hash,
         baseline=baseline,
         discovery=tuple(probes),
         holdout=_probe(holdout, baseline, choice) if choice is not None else None,
@@ -253,6 +280,14 @@ def observation(
 
 
 def approve_desk_policy(
+    report: DeskLearningReport, approver_id: str, approved_at: AwareDatetime
+) -> DeskRelease:
+    if report.dataset_kind == "archived":
+        raise ValueError("Archived approval requires both sets of observations for replay.")
+    return _approve_desk_policy(report, approver_id, approved_at)
+
+
+def _approve_desk_policy(
     report: DeskLearningReport, approver_id: str, approved_at: AwareDatetime
 ) -> DeskRelease:
     return build_hashed(

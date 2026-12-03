@@ -22,6 +22,12 @@ from aegis.harness.desk_learning import (
     learn_desk_policy,
     observation,
 )
+from aegis.harness.desk_promotion import (
+    ArchivedDeskRelease,
+    approve_archived_desk_policy,
+    load_archived_observations,
+    load_desk_policy_release,
+)
 from aegis.harness.model_desk import DeskReceipt, run_configured_desk, verify_desk_receipt
 from aegis.pit_data.archive import PITArchiveError
 
@@ -80,6 +86,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     approve.add_argument("--report", required=True, type=Path)
     approve.add_argument("--approver", required=True)
     approve.add_argument("--out", required=True, type=Path)
+    approve.add_argument(
+        "--discovery", type=Path, nargs="+", help="Archived discovery observations"
+    )
+    approve.add_argument("--holdout", type=Path, nargs="+", help="Archived holdout observations")
+    approve.add_argument("--parent", type=Path, help="Previous verified archived release, if any")
     args = parser.parse_args(argv)
 
     try:
@@ -93,17 +104,51 @@ def main(argv: Sequence[str] | None = None) -> int:
             _write_new(_new_output(args.out), canonical_json(observed) + "\n")
             return 0
         if args.command == "evolve":
-            parent = (
-                DeskRelease.model_validate_json(_read_file(args.parent)) if args.parent else None
-            )
             discovery = [DeskObservation.model_validate_json(_read_file(p)) for p in args.discovery]
             holdout = [DeskObservation.model_validate_json(_read_file(p)) for p in args.holdout]
+            parent = (
+                load_desk_policy_release(args.parent, dataset_kind=discovery[0].packet.dataset_kind)
+                if args.parent
+                else None
+            )
             report = learn_desk_policy(discovery, holdout, parent=parent)
             _write_new(_new_output(args.out), canonical_json(report) + "\n")
             return 0 if report.passes() else 1
         if args.command == "approve":
             report = DeskLearningReport.model_validate_json(_read_file(args.report))
-            release = approve_desk_policy(report, args.approver.strip(), datetime.now(UTC))
+            approver, approved_at = args.approver.strip(), datetime.now(UTC)
+            release: DeskRelease | ArchivedDeskRelease
+            if report.dataset_kind == "archived":
+                if not args.discovery or not args.holdout:
+                    raise ValueError(
+                        "Archived approval requires both discovery and holdout observations."
+                    )
+                approved_parent = (
+                    load_desk_policy_release(args.parent, dataset_kind="archived")
+                    if args.parent
+                    else None
+                )
+                if approved_parent is not None and not isinstance(
+                    approved_parent, ArchivedDeskRelease
+                ):
+                    raise ValueError(
+                        "An archived report requires a verified archived parent release."
+                    )
+                archived_discovery, archived_holdout = load_archived_observations(
+                    args.discovery, args.holdout
+                )
+                release = approve_archived_desk_policy(
+                    report,
+                    approver,
+                    approved_at,
+                    discovery=archived_discovery,
+                    holdout=archived_holdout,
+                    parent=approved_parent,
+                )
+            else:
+                if args.discovery or args.holdout or args.parent:
+                    raise ValueError("Replay observations and parent are for archived approval.")
+                release = approve_desk_policy(report, approver, approved_at)
             _write_new(_new_output(args.out), canonical_json(release) + "\n")
             return 0
         if args.command == "filing-packet":
@@ -147,6 +192,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(payload, end="")
         return int(receipt.error is not None)
     except ValidationError:
+        if args.command in {"evolve", "approve"}:
+            parser.exit(2, "Desk learning failed schema or replay integrity validation.\n")
         parser.exit(2, "Desk packet or receipt failed schema or integrity validation.\n")
     except FileExistsError:
         parser.exit(2, "Choose a new output path.\n")
