@@ -28,3 +28,20 @@ recorded candidate and did not run new model inference.
 Fixture checks establish source binding, point-in-time behavior, approval idempotency, and
 economic reconciliation on known inputs. SEC acquisition in this Cloud workspace and
 investment performance on licensed, prospective data remain open. See [remaining work](BLOCKERS.md).
+
+## Research workspace integration
+
+The Vibe-Trading-inspired workspace was verified at application commit
+`27b6c905dd091bf5b0bf07425270d9be86b0f614`.
+
+- `source .venv/bin/activate && python -m pytest -q` passed 311 tests.
+  The existing archive interruption test emitted one fork deprecation warning.
+- `cd apps/terminal && npm run build && PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium npm run test`
+  passed the production build and all four browser journeys. The workspace test submits a
+  plan, runs both cost variants, inspects fills and provenance, reopens the permalink,
+  exports the receipt, compares the results, and opens a dated company dossier.
+- Ruff, mypy and the Cloud smoke tests passed. Two fresh CLI replay ledgers produced
+  byte-identical JSON with SHA-256
+  `776c1e15eab4acdaa5fa520160b16ac6d3ed998b64199bbb0bc012a6481225f8`.
+
+The workspace acceptance cases use synthetic fixture data.
