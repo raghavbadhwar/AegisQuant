@@ -134,6 +134,10 @@ test("runs and reopens a planned paper backtest, then compares a same-period cos
   const dollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
   await expect(costDelta).toHaveText(dollars.format(result.deltas.total_cost));
   await expect(page.getByRole("img", { name: "Compared portfolio equity chart" })).toBeVisible();
+  const desktopViewport = page.viewportSize()!;
+  await page.setViewportSize({ width: 320, height: 720 });
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await page.setViewportSize(desktopViewport);
 
   await page.getByRole("button", { name: "Company dossier" }).click();
   await expect(request).toHaveValue("Research CMPD as of 2025-07-01");
