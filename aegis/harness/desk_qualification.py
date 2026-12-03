@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import argparse
+import json
 import math
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Annotated, Literal
 
@@ -15,6 +17,12 @@ from aegis.contracts import canonical_json
 from aegis.contracts.quant import FrozenContractModel, HashedContractModel, Sha256
 from aegis.harness.desk_contracts import DeskAnswer, DeskPacket, verify_desk_answer
 from aegis.harness.desk_evaluation import deterministic_extract
+from aegis.harness.desk_native_qualification import (
+    MAX_NATIVE_TRACE_BYTES,
+    NATIVE_FAILURE_SCHEMA,
+    NativeFailureManifest,
+    build_tradingagents_failure_manifest,
+)
 from aegis.harness.model_desk import DeskReceipt, verify_desk_receipt
 from aegis.quant_research.hashing import build_hashed
 
@@ -164,8 +172,13 @@ class QualificationReport(HashedContractModel):
     unchanged: int
 
 
-Route = QualificationManifest | Literal["deterministic"]
+Route = QualificationManifest | NativeFailureManifest | Literal["deterministic"]
 Side = Literal["left", "right"]
+
+
+@dataclass(frozen=True)
+class _BoundNativeFailure:
+    submitted_requests: int
 
 
 def _bind_receipts(
@@ -182,6 +195,27 @@ def _bind_receipts(
     for case in suite.cases:
         verify_desk_receipt(receipts[case.case_id], case.packet)
     return receipts
+
+
+def _bind_route(
+    suite: QualificationSuite, route: Route
+) -> Mapping[str, DeskReceipt | _BoundNativeFailure]:
+    if route == "deterministic":
+        return {}
+    if isinstance(route, QualificationManifest):
+        return _bind_receipts(suite, route)
+    evidence = {item.case_id: item for item in route.outcomes}
+    case_ids = {case.case_id for case in suite.cases}
+    missing, unknown = case_ids - evidence.keys(), evidence.keys() - case_ids
+    if missing or unknown:
+        raise ValueError(
+            f"Route {route.route_id} has missing cases {sorted(missing)} "
+            f"and unknown cases {sorted(unknown)}."
+        )
+    return {
+        case.case_id: _BoundNativeFailure(evidence[case.case_id].verify_packet(case.packet))
+        for case in suite.cases
+    }
 
 
 def _usage(receipt: DeskReceipt | None) -> QualificationUsage:
@@ -201,10 +235,27 @@ def _usage(receipt: DeskReceipt | None) -> QualificationUsage:
     )
 
 
-def _score_case(case: QualificationCase, receipt: DeskReceipt | None) -> QualificationCaseResult:
-    answer = receipt.answer if receipt is not None else deterministic_extract(case.packet)
-    verify_desk_answer(case.packet, answer)
-    actual = {finding.text: finding.citations for finding in answer.findings}
+def _score_case(
+    case: QualificationCase, evidence: DeskReceipt | _BoundNativeFailure | None
+) -> QualificationCaseResult:
+    receipt = evidence if isinstance(evidence, DeskReceipt) else None
+    if isinstance(evidence, _BoundNativeFailure):
+        answer = None
+        usage = QualificationUsage(
+            model_attempts=evidence.submitted_requests,
+            prompt_tokens_reported=0,
+            completion_tokens_reported=0,
+            latency_attempts_reported=0,
+            prompt_tokens=None,
+            completion_tokens=None,
+            latency_ms=None,
+        )
+    else:
+        answer = receipt.answer if receipt is not None else deterministic_extract(case.packet)
+        verify_desk_answer(case.packet, answer)
+        usage = _usage(receipt)
+    findings = answer.findings if answer is not None else ()
+    actual = {finding.text: finding.citations for finding in findings}
     reference = {finding.text for finding in case.reference.findings}
     missing_findings = tuple(
         item.text for item in case.reference.findings if item.text not in actual
@@ -220,9 +271,9 @@ def _score_case(case: QualificationCase, receipt: DeskReceipt | None) -> Qualifi
             )
         )
     )
-    unsupported = tuple(item.text for item in answer.findings if item.text not in reference)
+    unsupported = tuple(item.text for item in findings if item.text not in reference)
     outcome: Outcome
-    if receipt is not None and receipt.status == "failed":
+    if answer is None or (receipt is not None and receipt.status == "failed"):
         outcome = "operating_failure"
     elif answer.status == "abstained":
         outcome = (
@@ -240,7 +291,7 @@ def _score_case(case: QualificationCase, receipt: DeskReceipt | None) -> Qualifi
         missing_findings=missing_findings,
         missing_source_ids=missing_sources,
         unsupported_findings=unsupported,
-        usage=_usage(receipt),
+        usage=usage,
     )
 
 
@@ -298,12 +349,10 @@ def qualify_desk(suite: QualificationSuite, left: Route, right: Route) -> Qualif
     """Score exactly paired frozen cases without making model requests."""
     suite = QualificationSuite.model_validate_json(suite.model_dump_json())
     left = (
-        QualificationManifest.model_validate_json(left.model_dump_json())
-        if left != "deterministic"
-        else left
+        type(left).model_validate_json(left.model_dump_json()) if left != "deterministic" else left
     )
     right = (
-        QualificationManifest.model_validate_json(right.model_dump_json())
+        type(right).model_validate_json(right.model_dump_json())
         if right != "deterministic"
         else right
     )
@@ -311,9 +360,10 @@ def qualify_desk(suite: QualificationSuite, left: Route, right: Route) -> Qualif
     right_id = _DETERMINISTIC_ID if right == "deterministic" else right.route_id
     if left_id == right_id:
         raise ValueError("The comparison requires two distinct route identities.")
-    lhs = {} if left == "deterministic" else _bind_receipts(suite, left)
-    rhs = {} if right == "deterministic" else _bind_receipts(suite, right)
-    if {item.receipt_hash for item in lhs.values()} & {item.receipt_hash for item in rhs.values()}:
+    lhs, rhs = _bind_route(suite, left), _bind_route(suite, right)
+    if {item.receipt_hash for item in lhs.values() if isinstance(item, DeskReceipt)} & {
+        item.receipt_hash for item in rhs.values() if isinstance(item, DeskReceipt)
+    }:
         raise ValueError("The two routes must use independently captured receipts.")
 
     paired = []
@@ -360,7 +410,16 @@ def qualify_desk(suite: QualificationSuite, left: Route, right: Route) -> Qualif
 def _read_route(value: str) -> Route:
     if value == "deterministic":
         return "deterministic"
-    return QualificationManifest.model_validate_json(Path(value).read_bytes())
+    data = Path(value).read_bytes()
+    header = json.loads(data)
+    if isinstance(header, dict) and header.get("schema_version") == NATIVE_FAILURE_SCHEMA:
+        return NativeFailureManifest.model_validate_json(data)
+    return QualificationManifest.model_validate_json(data)
+
+
+def _read_native_trace(path: Path) -> bytes:
+    with path.open("rb") as stream:
+        return stream.read(MAX_NATIVE_TRACE_BYTES + 1)
 
 
 def main(argv: Sequence[str] | None = None) -> None:
@@ -369,8 +428,14 @@ def main(argv: Sequence[str] | None = None) -> None:
     score = commands.add_parser("score", help="Score two paired routes offline")
     for side in ("left", "right"):
         score.add_argument(
-            f"--{side}", required=True, help="Choose deterministic or a manifest path"
+            f"--{side}",
+            required=True,
+            help="Choose deterministic or a receipt or native manifest path",
         )
+    native = commands.add_parser(
+        "native-failures", help="Bind retained TradingAgents timeout traces"
+    )
+    native.add_argument("--trace", type=Path, action="append", required=True)
     packets = commands.add_parser("packets", help="Export runtime packets without case labels")
     inspect = commands.add_parser("inspect", help="Inspect operator-only labels and receipts")
     inspect.add_argument("--manifest", type=Path)
@@ -380,6 +445,10 @@ def main(argv: Sequence[str] | None = None) -> None:
         command.add_argument("--case-id")
     args = parser.parse_args(argv)
     try:
+        if args.command == "native-failures":
+            traces = [_read_native_trace(path) for path in args.trace]
+            print(canonical_json(build_tradingagents_failure_manifest(traces)))
+            return
         suite = QualificationSuite.model_validate_json(args.suite.read_bytes())
         if args.command == "score":
             print(
@@ -418,9 +487,7 @@ def main(argv: Sequence[str] | None = None) -> None:
             )
         )
     except ValidationError:
-        parser.exit(
-            2, "Qualification suite or receipt manifest failed schema or integrity checks.\n"
-        )
+        parser.exit(2, "Qualification suite or manifest failed schema or integrity checks.\n")
     except (OSError, ValueError) as exc:
         parser.exit(2, f"Desk qualification failed: {exc}\n")
 

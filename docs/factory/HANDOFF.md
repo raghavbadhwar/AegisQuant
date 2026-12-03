@@ -118,6 +118,23 @@ tests on repaired candidate SHA-256
 An independent reviewer approved those exact bytes after 30 focused
 checks. The work used fixture transports and earned no rubric points.
 
+## C38 archived TradingAgents failure scoring
+
+The qualification CLI accepts a native failure manifest built with
+`native-failures --trace FILE` and scores it against the same frozen
+suite as the deterministic baseline. The five approved archived trace
+digests bind the original bytes, packet, cutoff and evidence set. One
+request was recorded per failed turn. Token usage and attempt latency
+remain unavailable. The native elapsed time stays in the original trace.
+
+Independent acceptance passed 21 cases and independent review approved
+candidate SHA-256
+`cdbc7272a4c755e5b5f53c194ce6c72c2ddb918bd9d7071a51d1a447910651c5`.
+Three current Apple runs and one cutoff run entered the existing scorer
+as operating failures. Future native completions require recorded served
+model identity, validated evidence and a completed answer. The archived
+failure bridge adds no points to the frozen rubric.
+
 ## Continue the campaign
 
 1. Start from the draft PR branch. Read `AGENTS.md`, the frozen rubric and
