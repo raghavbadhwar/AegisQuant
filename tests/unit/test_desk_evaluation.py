@@ -27,7 +27,8 @@ def test_scripted_benchmark_freezes_scores_and_exercises_actual_guards() -> None
     assert baseline.aggregate.abstention_precision == baseline.aggregate.abstention_recall == 1.0
     assert routed.aggregate.correct_response_cases == 3
     assert routed.aggregate.mean_requested_evidence_recall == 0.375
-    assert routed.aggregate.abstention_precision == pytest.approx(1 / 3)
+    assert routed.aggregate.appropriate_abstentions == 1
+    assert routed.aggregate.expected_abstentions == 2
     assert routed.aggregate.abstention_recall == 0.5
     assert routed.aggregate.operational_failures == 2
 
@@ -43,6 +44,8 @@ def test_scripted_benchmark_freezes_scores_and_exercises_actual_guards() -> None
     assert conflict.route_status == "reviewed"
     assert conflict.grounded_findings == conflict.grounded_quotes == 1
     assert not conflict.matches_reference
+    assert by_id["absent-impairment"].route_status == "abstained"
+    assert by_id["absent-impairment"].matches_reference
     assert by_id["corroborated-target"].requested_evidence_recall == 0.5
     assert len(report.measurements) == 12
     assert all(
