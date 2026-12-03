@@ -1,0 +1,14 @@
+[
+  {
+    "id": "vibe-stage-resume",
+    "url": "https://github.com/HKUDS/Vibe-Trading/blob/7ee39fc034287a390dc6e5da4b6095f779660f2b/agent/src/swarm/runtime.py#L731-L842",
+    "text": "The pinned Vibe-Trading implementation restores completed tasks whose definitions match and invalidates their dependents when inputs or stage definitions change.",
+    "checked": "2026-12-03"
+  },
+  {
+    "id": "tradingagents-restore",
+    "url": "https://github.com/TauricResearch/TradingAgents/blob/121265d18d467ac717f7af99cb0d669c15d2e73c/src/engine/session.ts#L194-L230",
+    "text": "The pinned TradingAgents session reconstructs committed turns and their evidence from saved entries and keeps interrupted turns distinct from committed history.",
+    "checked": "2026-12-03"
+  }
+]

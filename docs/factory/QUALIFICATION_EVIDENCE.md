@@ -1,5 +1,20 @@
 # Qualification evidence
 
+## Reviewed point awards
+
+Independent review substantiates **15 of 100 points** through release
+`23903f818e4c5321206e4c5228f1e39324e0856c`. Each award covers one existing rubric row.
+
+| Frozen rubric row | Points | Supporting evidence |
+|---|---:|---|
+| Independently exercised research and paper-workflow scenarios | 5 | Browser and application receipts cover research, comparisons, review, persistence, exact reconciliation and simulated fills. [Release verification](VERIFICATION.md) |
+| Genuine candidate inference with pinned artifacts and usage | 5 | The local Qwen runs preserved model and runtime digests, candidate receipts, time, token counts and operational failures. [Inference evidence](#genuine-local-inference) |
+| Reproducible local operations and workspace recovery | 5 | The exact reviewed release passed locked setup, branch and pull request CI, a full local restore, receipt checks and restart recovery. [Operations verification](VERIFICATION.md#archived-promotion-release) |
+
+The remaining rows await independent release evidence. The exploratory filing
+and model probes guide development. The held-out quality, real-data coverage,
+analyst pilot and hosted release gates remain open. [Frozen rubric](QUALIFICATION.md)
+
 ## Genuine local inference
 
 The first real inference run used the application at
@@ -251,3 +266,18 @@ The exact factory candidate passed seven sealed acceptance tests, 13 independent
 caption probes, Ruff, mypy and 455 isolated application tests. Patch SHA-256
 `9bb7a4546acb638f8f599a5757e98387010f1acd080b3d132f2ff3d604f72c4c`.
 [Factory receipt](evidence/receivables-scope/C23-factory-receipt.json) · [Caterpillar filing context](evidence/reviewer-scope-probe/FINANCE_REVIEW.md)
+
+### Recoverable filing desk role results
+
+C24 adds an optional journal to the local CLI. It binds the review to the exact
+packet, prompts, provider and policy, claims each call before requesting it, and
+commits the validated outcome before the next role. A live Qwen run resumed one
+committed analyst result, called the reviewer once and reproduced the final
+receipt without a model server. [Live recovery and exact factory receipt](evidence/desk-stage-recovery/)
+
+The first independent fault injection stopped before the analyst result had
+committed and correctly produced an uncertainty error. QA resealed the recovery
+check at the committed boundary while retaining the uncertain-call regression.
+The approved patch passed 12 acceptance and 82 adjacent independent checks,
+Ruff, formatting, mypy and 467 isolated application tests. Patch SHA-256
+`aee8ca2b708b4b88ba81e0133b0be21c39416f9d5e2e646ba31b743d34f2e460`.

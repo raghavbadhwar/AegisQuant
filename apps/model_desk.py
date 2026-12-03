@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import os
 from collections.abc import Sequence
+from contextlib import nullcontext
 from datetime import UTC, datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -12,6 +13,7 @@ from tempfile import TemporaryDirectory
 from pydantic import ValidationError
 
 from aegis.contracts import canonical_json
+from aegis.harness.desk_checkpoint import DeskCheckpoint, DeskCheckpointError
 from aegis.harness.desk_contracts import DeskAnswer, DeskPacket
 from aegis.harness.desk_evidence import filing_desk_packet
 from aegis.harness.desk_learning import (
@@ -62,6 +64,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     run = commands.add_parser("run", help="Run the desk and save a new receipt")
     run.add_argument("--packet", required=True, type=Path, help="PIT evidence packet JSON")
     run.add_argument("--out", required=True, type=Path, help="New receipt JSON path")
+    run.add_argument("--journal", type=Path, help="Private local checkpoint journal for this run")
     verify = commands.add_parser("verify", help="Verify a saved receipt without model access")
     verify.add_argument("receipt", type=Path)
     verify.add_argument("--packet", type=Path, help="Original evidence packet to verify against")
@@ -186,11 +189,22 @@ def main(argv: Sequence[str] | None = None) -> int:
 
         assert packet is not None
         out = _new_output(args.out)
-        receipt = run_configured_desk(packet)
-        payload = canonical_json(receipt) + "\n"
-        _write_new(out, payload)
+        if args.journal is not None and args.journal.resolve() == out:
+            raise DeskCheckpointError("Use distinct journal and receipt paths.")
+        checkpoint_context = (
+            DeskCheckpoint.open(args.journal, packet) if args.journal is not None else nullcontext()
+        )
+        with checkpoint_context as checkpoint:
+            if checkpoint is None:
+                receipt = run_configured_desk(packet)
+            else:
+                receipt = checkpoint.finish(run_configured_desk(packet, checkpoint=checkpoint))
+            payload = canonical_json(receipt) + "\n"
+            _write_new(out, payload)
         print(payload, end="")
         return int(receipt.error is not None)
+    except DeskCheckpointError as exc:
+        parser.exit(2, f"{exc}\n")
     except ValidationError:
         if args.command in {"evolve", "approve"}:
             parser.exit(2, "Desk learning failed schema or replay integrity validation.\n")

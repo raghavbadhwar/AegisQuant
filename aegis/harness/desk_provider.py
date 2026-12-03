@@ -269,6 +269,22 @@ class DeskModelProvider:
         self._timeout_seconds = timeout_seconds
         self._transport = transport
 
+    def checkpoint_identity(self) -> dict[str, str | float]:
+        """Identify request routing without reading or fingerprinting credentials."""
+        return {
+            "provider": self.provider,
+            "endpoint": self._endpoint,
+            "model": self.model_id,
+            "expected_model": self.expected_model,
+            "timeout_seconds": self._timeout_seconds,
+        }
+
+    def checkpoint_contains_credential(self, value: str) -> bool:
+        if self._api_key is None:
+            return False
+        key = self._api_key.get_secret_value()
+        return key in value or json.dumps(key, ensure_ascii=False)[1:-1] in value
+
     @classmethod
     def from_env(
         cls,

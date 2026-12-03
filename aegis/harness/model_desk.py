@@ -8,7 +8,7 @@ import os
 from collections import ChainMap
 from datetime import UTC, datetime
 from time import perf_counter
-from typing import Annotated, Literal, Protocol
+from typing import TYPE_CHECKING, Annotated, Literal, Protocol
 
 from pydantic import (
     AwareDatetime,
@@ -21,7 +21,7 @@ from pydantic import (
     model_validator,
 )
 
-from aegis.contracts import canonical_sha256
+from aegis.contracts import canonical_json, canonical_sha256
 from aegis.harness.desk_contracts import (
     DeskAnswer,
     DeskPacket,
@@ -43,6 +43,9 @@ from aegis.harness.desk_selection import (
     parse_selection,
     parse_selection_review,
 )
+
+if TYPE_CHECKING:
+    from aegis.harness.desk_checkpoint import DeskCheckpoint
 
 Role = Literal["analyst", "reviewer"]
 Failure = Literal[
@@ -476,8 +479,17 @@ def _invoke(
     payload: dict[str, object],
     attempts: list[DeskAttempt],
     mode: ResponseMode,
-) -> DeskCompletion | None:
+    checkpoint: DeskCheckpoint | None = None,
+) -> str | None:
     system, user, max_tokens, input_hash = _invocation_input(role, payload, mode)
+    if checkpoint is not None:
+        checkpoint.check_sensitive(user)
+        saved = checkpoint.claim(role, input_hash)
+        if saved is not None:
+            if saved.reply is not None:
+                checkpoint.check_sensitive(saved.reply)
+            attempts.append(saved.attempt)
+            return saved.reply
     start = perf_counter()
     try:
         response = provider.complete(system=system, user=user, max_tokens=max_tokens)
@@ -492,7 +504,11 @@ def _invoke(
                 provider_code=exc.code,
             )
         )
+        if checkpoint is not None:
+            checkpoint.complete(attempts[-1], None)
         return None
+    if checkpoint is not None:
+        checkpoint.check_sensitive(response.content)
     transport = response if isinstance(response, DeskTransportCompletion) else None
     attempts.append(
         DeskAttempt(
@@ -514,7 +530,7 @@ def _invoke(
             transport_audit=transport.transport_audit if transport is not None else None,
         )
     )
-    return response
+    return response.content
 
 
 def _model_failure(
@@ -534,10 +550,12 @@ def _model_failure(
     )
 
 
-def _mark_invalid(attempts: list[DeskAttempt]) -> None:
+def _mark_invalid(attempts: list[DeskAttempt], checkpoint: DeskCheckpoint | None = None) -> None:
     attempts[-1] = attempts[-1].model_copy(
         update={"status": "failed", "error": "invalid_model_output"}
     )
+    if checkpoint is not None:
+        checkpoint.complete(attempts[-1], None)
 
 
 def _no_evidence(packet: DeskPacket, mode: ResponseMode) -> DeskReceipt:
@@ -555,12 +573,14 @@ def _no_evidence(packet: DeskPacket, mode: ResponseMode) -> DeskReceipt:
     )
 
 
-def run_configured_desk(packet: DeskPacket) -> DeskReceipt:
+def run_configured_desk(
+    packet: DeskPacket, *, checkpoint: DeskCheckpoint | None = None
+) -> DeskReceipt:
     """Resolve explicitly configured roles before starting the first model attempt."""
     mode = _RESPONSE_MODES.get(os.environ.get("AEGIS_DESK_RESPONSE_MODE", "full-quote"))
     if mode is None:
         return failed_desk_receipt(packet, "response_configuration")
-    if not packet.eligible():
+    if checkpoint is None and not packet.eligible():
         return _no_evidence(packet, mode)
     selection = SelectionProof() if mode == "selection-v1" else None
     try:
@@ -587,7 +607,37 @@ def run_configured_desk(packet: DeskPacket) -> DeskReceipt:
         policy = configured_desk_policy(packet.dataset_kind)
     except (ValueError, OSError):
         return failed_desk_receipt(packet, "policy_configuration", selection=selection)
-    return run_desk(packet, analyst, reviewer=reviewer, policy_release=policy, response_mode=mode)
+    if checkpoint is not None:
+        review_provider = reviewer or analyst
+
+        def sensitive(value: str) -> bool:
+            return analyst.checkpoint_contains_credential(
+                value
+            ) or review_provider.checkpoint_contains_credential(value)
+
+        checkpoint.bind(
+            {
+                "packet_hash": canonical_sha256(packet),
+                "protocol": _PROTOCOL,
+                "response_mode": mode,
+                "prompts": {
+                    "analyst": _invocation_input("analyst", {}, mode)[-1],
+                    "reviewer": _invocation_input("reviewer", {}, mode)[-1],
+                },
+                "analyst": analyst.checkpoint_identity(),
+                "reviewer": review_provider.checkpoint_identity(),
+                "policy": policy[1] if policy is not None else None,
+            },
+            sensitive,
+        )
+    return run_desk(
+        packet,
+        analyst,
+        reviewer=reviewer,
+        policy_release=policy,
+        response_mode=mode,
+        checkpoint=checkpoint,
+    )
 
 
 def run_desk(
@@ -597,6 +647,7 @@ def run_desk(
     reviewer: DeskProvider | None = None,
     policy_release: tuple[DeskPolicy, Digest] | None = None,
     response_mode: ResponseMode = "full-quote",
+    checkpoint: DeskCheckpoint | None = None,
 ) -> DeskReceipt:
     """Send eligible excerpts to an explicit provider, without model switching or tool calls."""
     if response_mode not in _RESPONSE_MODES:
@@ -634,54 +685,75 @@ def run_desk(
                 for item in eligible
             ],
         }
-    proposal = _invoke("analyst", provider, payload, attempts, response_mode)
+    invalid_analyst = "The analyst returned invalid findings or unverified quotes."
+    proposal = _invoke("analyst", provider, payload, attempts, response_mode, checkpoint)
     if proposal is None:
+        if attempts[-1].error == "invalid_model_output":
+            return _model_failure(
+                packet, attempts, "invalid_model_output", invalid_analyst, selection
+            )
         return _model_failure(
             packet, attempts, "provider_error", "The analyst model failed.", selection
         )
     try:
         if selection is None or catalog is None:
-            answer = DeskAnswer.model_validate_json(proposal.content)
+            answer = DeskAnswer.model_validate_json(proposal)
             review_payload = payload | {"candidate": answer.model_dump(mode="json")}
+            analyst_reply = canonical_json(answer) if checkpoint is not None else None
         else:
-            aliases = parse_selection(proposal.content)
+            aliases = parse_selection(proposal)
             answer = catalog.expand(aliases)
             selection = SelectionProof(
                 catalog_hash=selection.catalog_hash, selected_aliases=aliases
             )
             review_payload = payload | {"selected": aliases}
+            analyst_reply = canonical_json({"select": aliases}) if checkpoint is not None else None
         verify_desk_answer(packet, answer)
     except (ValidationError, ValueError):
-        _mark_invalid(attempts)
+        _mark_invalid(attempts, checkpoint)
         return _model_failure(
             packet,
             attempts,
             "invalid_model_output",
-            "The analyst returned invalid findings or unverified quotes.",
+            invalid_analyst,
             SelectionProof(catalog_hash=selection.catalog_hash) if selection is not None else None,
         )
+    if checkpoint is not None:
+        checkpoint.complete(attempts[-1], analyst_reply)
     if answer.status == "abstained":
         return _record(packet, "abstained", answer, attempts, selection=selection)
-    second = _invoke("reviewer", reviewer or provider, review_payload, attempts, response_mode)
+    invalid_reviewer = "The reviewer returned an invalid decision."
+    second = _invoke(
+        "reviewer", reviewer or provider, review_payload, attempts, response_mode, checkpoint
+    )
     if second is None:
+        if attempts[-1].error == "invalid_model_output":
+            return _model_failure(
+                packet, attempts, "invalid_model_output", invalid_reviewer, selection
+            )
         return _model_failure(
             packet, attempts, "provider_error", "The reviewer model failed.", selection
         )
     try:
         decision = (
-            DeskReview.model_validate_json(second.content)
+            DeskReview.model_validate_json(second)
             if catalog is None
-            else parse_selection_review(second.content)
+            else parse_selection_review(second)
         )
     except (ValidationError, ValueError):
-        _mark_invalid(attempts)
+        _mark_invalid(attempts, checkpoint)
         return _model_failure(
             packet,
             attempts,
             "invalid_model_output",
-            "The reviewer returned an invalid decision.",
+            invalid_reviewer,
             selection,
         )
+    if checkpoint is not None:
+        reviewer_reply = canonical_json(
+            decision if catalog is None else {"accept": decision.accepted}
+        )
+        checkpoint.complete(attempts[-1], reviewer_reply)
     if not decision.accepted:
         return _record(
             packet,

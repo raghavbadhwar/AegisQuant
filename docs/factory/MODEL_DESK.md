@@ -58,6 +58,27 @@ A failed model run exits with status 1 after writing its receipt. The verify com
 check receipt integrity offline. Supply the original packet to verify its exact citation
 bindings as well.
 
+### Resume a local CLI review
+
+Add a private journal when starting a review that may be interrupted.
+
+```bash
+.venv/bin/python -m apps.model_desk run \
+  --packet packet.json --journal review.jsonl --out receipt.json
+```
+
+Run the same command after an interruption with the original evidence packet,
+provider, model pins, response mode and approved policy. The journal reuses
+committed role results and starts the next eligible role. A role recorded as
+started without a committed result produces an uncertainty error. For an
+already completed journal, supply a fresh receipt path to export the original
+receipt byte for byte.
+
+The local journal uses a private regular file and an exclusive advisory lock.
+It stores the verified role results, attempt metadata and final receipt. Keep
+the journal and the original evidence packet for offline review and recovery.
+[Recovery evidence](evidence/desk-stage-recovery/)
+
 ## Score the workflow
 
 ```bash
