@@ -24,7 +24,7 @@ runner reads the repository revision, checks for local code changes and
 isolates the comparison process. Its JSON is written to standard output.
 
 ```bash
-python run_isolated.py /path/to/AegisQuant /path/to/captured/pit cases.json replay.py
+python run_isolated.py.txt /path/to/AegisQuant /path/to/captured/pit cases.json replay.py.txt
 ```
 
 To reconstruct the archive, use the exact included ledger. Retrieve
