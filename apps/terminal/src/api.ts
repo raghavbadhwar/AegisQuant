@@ -51,14 +51,34 @@ export const money = (value: string | number) => new Intl.NumberFormat('en-US', 
 export const percent = (value: number) => new Intl.NumberFormat('en-US', {style: 'percent', maximumFractionDigits: 2}).format(value)
 
 type FilingObservation = {value: string; value_unit: string; start: string | null; end: string; source_ids: string[]; fiscal_quarter: 'FY' | 'Q1' | 'Q2' | 'Q3' | 'Q4'}
+export type FilingSourceCell = {fact_id: string; label: string; value: string; unit: string; period_end: string; source_url: string; raw_content_hash: string}
 export type ArchivedReview = {
   comparison: {
     as_of: string;
     changes: {metric: string; status: string; reason: string | null; previous: FilingObservation | null; current: FilingObservation | null; delta: string | null; delta_unit: string | null}[];
     observations?: {observation: FilingObservation}[];
-    source_cells: {fact_id: string; label: string; value: string; unit: string; period_end: string; source_url: string; raw_content_hash: string}[];
+    source_cells: FilingSourceCell[];
   };
   explanation: {status: string; claims: {text: string; evidence_ids: string[]}[]; withheld: {metric: string; reason: string}[]};
+}
+
+type FilingVintage = {
+  accession: string; form: string; filed_at: string; accepted_at: string;
+  available_at: string; raw_content_hash: string; source_url: string;
+}
+
+export type FilingRestatement = {
+  previous_accession: string; current_accession: string; as_of: string;
+  status: 'compared' | 'partial' | 'abstained'; reason: string | null;
+  previous_vintage: FilingVintage | null; current_vintage: FilingVintage | null;
+  linkage: {original_filing_date: string; period_end: string; note_text: string; source_url: string} | null;
+  changes: {
+    metric: string; status: 'compared' | 'abstained'; reason: string | null;
+    previous: FilingSourceCell | null; current: FilingSourceCell | null;
+    delta: string | null; delta_unit: string | null;
+    reconciliation: {previous: FilingSourceCell; adjustment: FilingSourceCell; current: FilingSourceCell} | null;
+  }[];
+  source_cells: FilingSourceCell[];
 }
 
 export type ArchivedFiling = {

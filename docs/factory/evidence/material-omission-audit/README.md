@@ -65,3 +65,26 @@ the attachment filenames reproduced the historical result SHA-256
 `d6c83718bd8ff29d312610c8f48857e67f9520004053a24849acf7051b25ced4`.
 The revised factory base contains only that archival layout change.
 [Independent C35 review](C35-review.json)
+
+## Solésence correction view
+
+C36 compares original and amended facts through a separate operation. It
+verifies the same issuer and fiscal period, the issuer's explicit original
+filing date and form, exact accepted source vintages, and availability.
+It parses the 2015 numeric transform only for this dedicated workflow.
+An adjusted value requires the corresponding signed Note 3 reconciliation
+in a verified tagged note, with matching fiscal context and caption.
+Ambiguous or unsupported corrections are withheld.
+
+The exact official SEC pair now reproduces the three audited results
+above. The signed adjustment anchors are `#Fact000606` and
+`#Fact000658`. The browser was exercised with the original archives.
+It showed zero cells before the amendment cutoff, displayed source
+and adjustment links at eligibility, exported the submitted JSON
+bytes even after unsubmitted field edits, and preserved the original
+quarterly workflow. It made zero desk or model requests.
+
+[Before-cutoff receipt](solesence-withheld.json) ·
+[Eligible correction receipt](solesence-correction.json) ·
+[Independent browser receipt](solesence-browser.json) ·
+[Archived implementation contract](../../../../tools/software-factory/qualification/same-period-restatements.md)

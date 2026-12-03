@@ -1,7 +1,7 @@
-import {useEffect, useState} from 'react'
+import {useEffect, useRef, useState} from 'react'
 import type {FormEvent} from 'react'
 import {createRoot} from 'react-dom/client'
-import type {ArchivedFiling, ArchivedReview, Company, Comparison, DeskReport, Dossier, FinancialPeriod, Paper, Review, Scenario} from './api'
+import type {ArchivedFiling, ArchivedReview, Company, Comparison, DeskReport, Dossier, FilingRestatement, FilingSourceCell, FinancialPeriod, Paper, Review, Scenario} from './api'
 import {money, percent, plainDecimal, request, shortDate, title} from './api'
 import {Details, Panel, Status, Table} from './components'
 import {ResearchWorkspace} from './researchWorkspace'
@@ -163,26 +163,77 @@ function filingChangesLabel(comparison: ArchivedReview['comparison']): string {
   return annual ? 'Annual filing changes' : 'Quarterly filing changes'
 }
 
+function RestatementReview({result}: {result: FilingRestatement}) {
+  const sourceValue = (cell: FilingSourceCell | null) => cell
+    ? <a href={cell.source_url} target="_blank" rel="noopener noreferrer">{plainDecimal(cell.value)} {cell.unit}</a>
+    : 'Unavailable'
+  const hasMetricDetails = result.changes.some(change => change.delta !== null || change.reason !== result.reason)
+  return <section aria-label="Restatement review">
+    {result.reason && <p role="status">{title(result.reason)}</p>}
+    {result.previous_vintage && result.current_vintage && <Table label="Filing vintages"
+      columns={['Filing', 'Accession', 'Accepted', 'Available']}
+      rows={[result.previous_vintage, result.current_vintage].map(vintage => [
+        vintage.form,
+        <a href={vintage.source_url} target="_blank" rel="noopener noreferrer">{vintage.accession}</a>,
+        vintage.accepted_at,
+        vintage.available_at,
+      ])}/>}
+    {result.linkage && <details className="source-note">
+      <summary>Amendment linkage</summary>
+      <p>{result.linkage.note_text}</p>
+      <a href={result.linkage.source_url} target="_blank" rel="noopener noreferrer">Open explanatory note</a>
+    </details>}
+    {hasMetricDetails && <Table label="Same-period filing corrections"
+      columns={['Metric', 'As originally reported', 'As restated', 'Change', 'Note adjustment']}
+      rows={result.changes.map(change => [
+        title(change.metric), sourceValue(change.previous), sourceValue(change.current),
+        change.delta === null ? title(change.reason ?? change.status) : plainDecimal(change.delta) + ' ' + (change.delta_unit ?? ''),
+        sourceValue(change.reconciliation?.adjustment ?? null),
+      ])}/>}
+    {result.source_cells.length > 0 && <Table label="Verified restatement cells"
+      columns={['Source cell', 'Value', 'Period end']}
+      rows={result.source_cells.map(cell => [
+        <a href={cell.source_url} target="_blank" rel="noopener noreferrer">{cell.label}</a>,
+        plainDecimal(cell.value) + ' ' + cell.unit, cell.period_end,
+      ])}/>}
+  </section>
+}
+
 function ArchivedFilings() {
   const [previous, setPrevious] = useState('')
   const [current, setCurrent] = useState('')
   const [cutoff, setCutoff] = useState('')
   const [query, setQuery] = useState('')
   const [result, setResult] = useState<ArchivedReview | null>(null)
+  const [restatement, setRestatement] = useState<FilingRestatement | null>(null)
   const [catalog, setCatalog] = useState<ArchivedFiling[] | null>(null)
   const [error, setError] = useState('')
-  const [loading, setLoading] = useState(false)
-  async function compare(event: FormEvent) {
+  const [loading, setLoading] = useState<'comparison' | 'restatement' | null>(null)
+  const active = useRef<AbortController | null>(null)
+  useEffect(() => () => active.current?.abort(), [])
+  async function compare(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    setLoading(true); setError(''); setResult(null)
+    if (active.current) return
+    const {submitter} = event.nativeEvent as SubmitEvent
+    const mode = submitter instanceof HTMLButtonElement && submitter.value === 'restatement'
+      ? 'restatement' : 'comparison'
+    const controller = new AbortController()
+    active.current = controller
+    setLoading(mode); setError(''); setResult(null); setRestatement(null); setQuery('')
     const search = new URLSearchParams({previous, current, as_of: cutoff}).toString()
     try {
-      setResult(await request<ArchivedReview>('filings/comparison?' + search))
+      const options = {signal: controller.signal}
+      if (mode === 'restatement') {
+        setRestatement(await request<FilingRestatement>('filings/restatement?' + search, options))
+      } else {
+        setResult(await request<ArchivedReview>('filings/comparison?' + search, options))
+      }
       setQuery(search)
     } catch (problem) {
-      setError((problem as Error).message)
+      if (!controller.signal.aborted) setError((problem as Error).message)
     } finally {
-      setLoading(false)
+      active.current = null
+      setLoading(null)
     }
   }
   async function browseArchive() {
@@ -192,13 +243,18 @@ function ArchivedFilings() {
   }
   const observation = (value: ArchivedReview['comparison']['changes'][number]['current']) =>
     value ? <>{plainDecimal(value.value)} {value.value_unit}<br/><small>{value.start ? value.start + ' – ' : ''}{value.end}</small></> : 'Unavailable'
-  return <Panel heading="Archived SEC comparison" action={result && <a className="button" href={'/v1/filings/comparison.csv?' + query}>Export CSV</a>}>
+  return <Panel heading="Archived SEC comparison" action={
+    result ? <a className="button" href={'/v1/filings/comparison.csv?' + query}>Export CSV</a>
+      : restatement && <a className="button" href={'/v1/filings/restatement?' + query} download="filing-restatement.json">Export restatement JSON</a>
+  }>
     <p className="muted">Compare captured SEC filings by accession. Enter an ISO 8601 cutoff with timezone.</p>
     <form className="toolbar" onSubmit={compare}>
       <label>Previous accession<input required pattern="[0-9]{10}-[0-9]{2}-[0-9]{6}" value={previous} onChange={e => setPrevious(e.target.value)}/></label>
       <label>Current accession<input required pattern="[0-9]{10}-[0-9]{2}-[0-9]{6}" value={current} onChange={e => setCurrent(e.target.value)}/></label>
       <label>Evidence cutoff<input required placeholder="2025-07-01T20:00:00Z" value={cutoff} onChange={e => {setCutoff(e.target.value); setCatalog(null)}}/></label>
-      <button type="submit" disabled={loading}>{loading ? 'Comparing…' : 'Compare filings'}</button>
+      <button type="submit" disabled={loading !== null}>{loading === 'comparison' ? 'Comparing…' : 'Compare filings'}</button>
+      <button type="submit" value="restatement" disabled={loading !== null}>{loading === 'restatement' ? 'Reviewing…' : 'Review restatement'}</button>
+      {loading === 'restatement' && <button type="button" onClick={() => active.current?.abort()}>Cancel restatement review</button>}
     </form>
     <button onClick={() => void browseArchive()} disabled={!cutoff}>Find archived filings</button>
     <Status error={error}/>
@@ -207,6 +263,7 @@ function ArchivedFilings() {
         <div className="toolbar"><button onClick={() => setPrevious(filing.accession)}>Use as previous</button>
         <button onClick={() => setCurrent(filing.accession)}>Use as current</button></div>])}/>
       : <p>No archived filings are eligible at this cutoff.</p>)}
+    {restatement && <RestatementReview result={restatement}/>}
     {result && <>
       <Table label={filingChangesLabel(result.comparison)} columns={['Metric', 'Previous', 'Current', 'Change']}
         rows={result.comparison.changes.map(item => [title(item.metric), observation(item.previous), observation(item.current),

@@ -1,0 +1,15 @@
+{
+  "ticket": "C36-same-period-restatements",
+  "base_commit": "4694d2d256f8437cc791e4d5fa8e20c1c42a2340",
+  "decision": "approve",
+  "backend_candidate_sha256": "16847d12b71b60817fa6c0aabb79cec228e523848739aab85738ddb9a4830b6f",
+  "factory_patch_sha256": "96204bc0e234de02ef83d720055457e7834e38ea83a0577a2c728d81b09be0cd",
+  "browser_source_patch_sha256": "8ec37d9b2295d9c5a76bb6ddf1b96d407c190d3c2a950133a88e21348843f183",
+  "sealed_acceptance_sha256": "78ab16f4f5fc219aa1409204ecb75cdecdec25528fee257ad5b973e79124425f",
+  "sealed_backend_cases": 11,
+  "independent_scoped_and_adjacent_checks": 28,
+  "real_case_source_cells": 12,
+  "prior_cutoff_source_cells": 0,
+  "prior_development_audit_findings_closed": ["CAT current trade receivables", "Solésence exact same-period restatement"],
+  "reviewed_award_after_exact_release": {"material_omissions_and_contradictions_audit": 5}
+}

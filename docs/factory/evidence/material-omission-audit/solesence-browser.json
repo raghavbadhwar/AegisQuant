@@ -1,0 +1,19 @@
+{
+  "browser": "156.0.8078.79",
+  "prior": "0001999371-25-017415",
+  "amended": "0001999371-26-025094",
+  "pre_cutoff_response_sha256": "3250181a47b82e0f29c3b46c886bebd946c04ecab8f79ad0b7209628f5ab7edc",
+  "eligible_response_sha256": "69c6127c07f7e86d116e6d02d4cb6796754065301bd16ddd9e6ea8ded80924cf",
+  "json_export_sha256": "69c6127c07f7e86d116e6d02d4cb6796754065301bd16ddd9e6ea8ded80924cf",
+  "exact_download_bytes": true,
+  "anchors": [
+    "Fact000057",
+    "Fact000059",
+    "Fact000606",
+    "Fact000204",
+    "Fact000206",
+    "Fact000658"
+  ],
+  "quarterly_response_sha256": "edeffbb839b87ff9922ffa226a0e2413de1e60613ff4a1227776ef3651fce245",
+  "filing_model_requests": 0
+}

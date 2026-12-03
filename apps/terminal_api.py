@@ -45,6 +45,7 @@ from aegis.fundamentals.thesis import (
 from aegis.harness.research_writer import DraftExplanation, explain_filing_comparison
 from aegis.pit_data.archive import PITArchiveError
 from aegis.pit_data.filing_catalog import ArchivedFiling, list_archived_filings
+from aegis.pit_data.filing_restatement import FilingRestatement, compare_filing_restatement
 from aegis.pit_data.filing_review import FilingComparison, compare_archived_filings
 from aegis.quant_research.demo import (
     demo_event_study,
@@ -498,6 +499,15 @@ def create_app(
         return ArchivedReview(
             comparison=comparison, explanation=explain_filing_comparison(comparison)
         )
+
+    @app.get("/v1/filings/restatement")
+    def restatement(
+        previous: Accession, current: Accession, as_of: AwareDatetime
+    ) -> FilingRestatement:
+        try:
+            return compare_filing_restatement(archive, previous, current, as_of=as_of)
+        except (PITArchiveError, ValueError) as exc:
+            raise HTTPException(422, str(exc)) from exc
 
     @app.get("/v1/filings/comparison.csv")
     def filing_csv(

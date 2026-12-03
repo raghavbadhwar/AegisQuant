@@ -306,7 +306,9 @@ def _hidden(node: ET.Element) -> bool:
     )
 
 
-def _table_label(node: ET.Element, parents: dict[ET.Element, ET.Element]) -> str | None:
+def _table_label(
+    node: ET.Element, parents: dict[ET.Element, ET.Element], *, strict_caption: bool = False
+) -> str | None:
     row: ET.Element | None = None
     cell_seen = False
     ancestor: ET.Element | None = node
@@ -320,15 +322,20 @@ def _table_label(node: ET.Element, parents: dict[ET.Element, ET.Element]) -> str
         ancestor = parents.get(ancestor)
     if row is None:
         return None
-    return next(
+    caption = next(
         (
-            text
+            (sibling, text)
             for sibling in row
             if sibling.tag in {f"{_HTML}td", f"{_HTML}th"}
             and (text := " ".join("".join(sibling.itertext()).split()))
         ),
-        "",
+        None,
     )
+    if caption is None:
+        return ""
+    if strict_caption and any(_hidden(child) for child in caption[0].iter()):
+        return None
+    return caption[1]
 
 
 def _visible_note_text(paragraph: ET.Element, fact: ET.Element) -> str:
@@ -401,11 +408,21 @@ def _trade_note_label(
     return TRADE_NOTE_LABEL
 
 
-def _value(node: ET.Element, namespaces: dict[str, str]) -> Decimal | None:
+def _value(
+    node: ET.Element, namespaces: dict[str, str], *, allow_2015_numdotdecimal: bool = False
+) -> Decimal | None:
     text = "".join(node.itertext()).strip()
     transform = node.get("format", "")
     namespace, number_format = _qname(transform, namespaces)
-    if transform and not _TRANSFORM.fullmatch(namespace):
+    if (
+        allow_2015_numdotdecimal
+        and namespace == "http://www.xbrl.org/inlineXBRL/transformation/2015-02-26"
+        and number_format == "numdotdecimal"
+    ):
+        if not text.isascii():
+            return None
+        number_format = "num-dot-decimal"
+    elif transform and not _TRANSFORM.fullmatch(namespace):
         return None
     zero_display = {"\u2013", "\u2014", "-", "0"}
     if number_format in {"num-zero", "zerodash", "fixed-zero"} and text in zero_display:
@@ -425,8 +442,20 @@ def _value(node: ET.Element, namespaces: dict[str, str]) -> Decimal | None:
     return Decimal(f"{sign}{text.replace(',', '')}e{scale}")
 
 
+def _is_error_correction_note(node: ET.Element, namespaces: dict[str, str]) -> bool:
+    if node.tag not in {f"{prefix}nonNumeric" for prefix in _INLINE}:
+        return False
+    namespace, name = _qname(node.get("name", ""), namespaces)
+    return name == "ErrorCorrectionTextBlock" and _GAAP.fullmatch(namespace) is not None
+
+
 def _filing_cells(
-    lake: Path, artifact: PITArtifact, *, annual_comparisons: bool, trade_note_receivables: bool
+    lake: Path,
+    artifact: PITArtifact,
+    *,
+    annual_comparisons: bool,
+    trade_note_receivables: bool,
+    restatement_primary: bool = False,
 ) -> tuple[FiscalPeriod, tuple[tuple[ContextFact, FilingSourceCell], ...]]:
     filed_at = artifact.filed_at
     accepted_at = artifact.accepted_at
@@ -458,6 +487,18 @@ def _filing_cells(
     year, fiscal_period, annual_start = _fiscal_focus(
         root, namespaces, contexts, form, annual_comparisons=annual_comparisons
     )
+    # Restatement sources cite the statement cells and the correcting note
+    # separately. The note can repeat the same restated value with another ID.
+    note_cells = (
+        {
+            cell
+            for section in root.iter()
+            if _is_error_correction_note(section, namespaces)
+            for cell in section.iter()
+        }
+        if restatement_primary
+        else set()
+    )
 
     output: dict[
         tuple[str, date | None, date, Decimal, bool], tuple[ContextFact, FilingSourceCell]
@@ -473,7 +514,8 @@ def _filing_cells(
     for node in candidates:
         anchor = node.get("id", "")
         if (
-            not _ANCHOR.fullmatch(anchor)
+            node in note_cells
+            or not _ANCHOR.fullmatch(anchor)
             or multiplicity[anchor] != 1
             or node.get("unitRef") not in units
         ):
@@ -489,8 +531,10 @@ def _filing_cells(
                 continue
             label = _trade_note_label(node, parent_of, namespaces, end)
         else:
-            label = _table_label(node, parent_of)
-        value = _value(node, namespaces)
+            label = _table_label(node, parent_of, strict_caption=restatement_primary)
+            if restatement_primary and any(_hidden(child) for child in node.iter()):
+                continue
+        value = _value(node, namespaces, allow_2015_numdotdecimal=restatement_primary)
         if label is None or value is None:
             continue
         # The taxonomy concept alone cannot establish a separately reported trade balance.

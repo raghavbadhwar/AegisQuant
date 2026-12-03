@@ -2,7 +2,7 @@
 
 The goal is **at least 95 independently substantiated points out of 100** for
 an AI investment research product. The current substantiated score is
-**40/100** after the exact release checks. The existing work is on branch `codex/institutional-platform`,
+**45/100** after the exact release checks. The existing work is on branch `codex/institutional-platform`,
 in draft PR #2 of `raghavbadhwar/AegisQuant`. Keep the goal active while
 release evidence or authorized access is outstanding.
 [Draft PR](https://github.com/raghavbadhwar/AegisQuant/pull/2) · [Frozen rubric](QUALIFICATION.md)
@@ -11,13 +11,13 @@ release evidence or authorized access is outstanding.
 
 | Area | Verified | Available | Evidence or remaining gap |
 |---|---:|---:|---|
-| Evidence and reproducibility | 15 | 20 | Exact originals, audited 10-K and 10-Q comparisons across four issuers, and sealed offline replay with 22 verified source cells. Material omissions audit remains. |
+| Evidence and reproducibility | 20 | 20 | Exact originals, audited comparisons, sealed offline replay, and independently reviewed closure of the bounded development omissions audit. |
 | Research and paper workflow | 5 | 15 | Independent browser and application scenarios passed. Observe five analyst teams completing matched tasks and measure repeat use. |
 | AI research quality | 5 | 20 | Pinned local Qwen inference retained model identity, usage and failures. Run blinded real cases, matched baselines and a prospective challenger. |
 | Bounded self-improvement | 5 | 20 | Reviewed recovery binds original source-tool receipts through restored operations. Independent real holdouts, successive improvements and prospective outcomes remain. |
 | Real-world data coverage | 5 | 15 | SEC original filing acquisition and amendment handling passed. CBO captures preserve exact vintages. Rights-cleared market, corporate actions and execution validation remain. |
 | Deployment and operations | 5 | 10 | Locked setup, CI, workspace restore and receipt checks passed. Verify authenticated hosted access, tenant isolation, TLS and operational ownership. |
-| **Total** | **40** | **100** | **At least 95 points and all critical gates are required.** |
+| **Total** | **45** | **100** | **At least 95 points and all critical gates are required.** |
 
 Exact provenance, point-in-time eligibility, deterministic paper-only
 execution, human approval of promotion and exact release verification are
@@ -89,27 +89,28 @@ replaying their original projection, and new receipts identify the updated
 projection. This supports five more points after the exact release verifies.
 [Comparison evidence](evidence/annual-filing-comparisons/)
 
-## C34 and C35 material-omission diagnostics
+## C34 to C36 material-omissions audit
 
-Independent review found a current trade-receivables disclosure in the
-Caterpillar revenue note that the prior filing tool had withheld. C35
-restores the exact source cells and financing qualifier, with legacy
-receipt compatibility. A separate real Solésence same-period restatement
-still needs correction handling and the documented iXBRL numeric transform.
-The material-omissions row remains open. This work leaves the
-substantiated score at **40/100**.
-[Audit and correction](evidence/material-omission-audit/) ·
-[Same-period correction contract](../../tools/software-factory/qualification/same-period-restatements.md)
+Independent review identified two blocking development findings. C35
+restored Caterpillar's exact current trade receivables and the issuer's
+financing qualifier. C36 reproduces the Solésence original and restated
+values with signed Note 3 sources through a separate comparison, eligible
+only after the amendment cutoff. Both repairs preserve earlier
+projections. The bounded audit supports five points after exact release
+verification. The blinded model-quality study remains separate.
+[Audit and corrected outputs](evidence/material-omission-audit/)
 
 ## Continue the campaign
 
 1. Start from the draft PR branch. Read `AGENTS.md`, the frozen rubric and
    the evidence log. Confirm the exact remote commit before editing.
-2. Commission the independent material omissions and contradiction audit on
-   fresh authorized real cases. Keep the four audited development issuers
-   out of the primary study. The sealed filing replay already binds exact
-   builds, cutoffs and sources.
-   [Historical replay](evidence/sealed-historical-filing-replay/)
+2. Reselect a reporting-window- and issuer-disjoint primary cohort.
+   The September 2025 provisional bank overlaps the latest Solésence
+   development case. Cloud intake disposition hash
+   `964b805c2362d783da9a0658b16f018cd259dab5f1809c14de5d415a66350a08`.
+   Independent reviewers and an adjudicator seal the new labels after
+   rights and cohort criteria are approved.
+   [Study protocol](STUDY_PROTOCOL.md)
 3. Use C29 original captures and record rights for acquisition, retention and model disclosure. Freeze issuer-disjoint
    packets and independent labels before tuning or evaluation. Run the
    deterministic baseline, incumbent, challenger and native comparator on

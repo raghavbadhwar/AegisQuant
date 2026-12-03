@@ -2,8 +2,11 @@
 
 This draft records the study design for independent review before recruitment or
 case selection. The qualification rubric governs point awards. The Apple,
-Caterpillar, Coca-Cola, NVIDIA, and Tesla development issuers are excluded
-from the primary holdout.
+Caterpillar, Coca-Cola, NVIDIA, Solésence, and Tesla development issuers
+are excluded from the primary holdout. The provisional September 2025
+intake overlaps the Solésence development period. Reselect candidates
+whose reporting windows remain disjoint from the development evidence
+before sealing the primary holdout.
 [Qualification gates](QUALIFICATION.md)
 
 ## Freeze the filing benchmark

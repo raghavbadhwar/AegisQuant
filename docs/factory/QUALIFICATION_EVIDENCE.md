@@ -393,3 +393,15 @@ across four annual and quarterly cases, including their exact cutoff
 behavior and financial arithmetic. This supports five points after
 publication and exact release checks, bringing the total to **40/100**.
 [Replay suite and proof](evidence/sealed-historical-filing-replay/)
+
+
+### Independent material-omissions audit
+
+The bounded original-filing audit found missing Caterpillar trade
+receivables and an undisplayed Solésence same-period restatement.
+C35 and C36 close the findings. Independent review confirmed all exact
+source anchors, signed reconciliation, cutoff withholding, and legacy
+projection preservation. The reviewed audit supports five more points
+after exact release verification, raising the total to **45/100**.
+The primary blinded benchmark still needs its separate labels and run.
+[Independent review and correction receipts](evidence/material-omission-audit/)
