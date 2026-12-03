@@ -91,3 +91,25 @@ byte-identical JSON with SHA-256
 - A loopback HTTP test exercised both model roles through the provider adapter. It used
   scripted responses. Real model performance on independently reviewed archived filings
   remains unmeasured.
+
+## Archived promotion release
+
+Release `8bb97b40e4112aace88e6399d510af4aa353d210` contains the independently
+reviewed C18 workspace restoration and C22 archived policy replay candidates.
+The release reviewer matched the committed source and acceptance-test bytes to
+their approved candidate digests. [Archived promotion factory receipt](evidence/policy-replay/C22-factory-receipt.json)
+
+| Check | Result for the exact release |
+|---|---|
+| Locked setup from a fresh detached checkout using `bash scripts/codex-cloud-setup.sh --offline` | Installed from the local package cache and passed both Cloud smoke cases. |
+| Isolated application verification | 448 passed under the factory's network-denied verifier. Ruff, formatting and mypy passed. |
+| Real TCP loopback | Both tests passed in the separate loopback lane. |
+| Workspace restoration, ledger reconciliation and archived promotion | 15 focused tests passed. Checks cover four restored state stores, a reopened terminal, model-operation retry behavior, and paper and evidence receipt reconciliation. |
+| Deterministic replay | Two fresh ledgers produced byte-identical output, SHA-256 `b81192599b876136b8695233940f647a7676f1086ead4522eca83434bc726d45`. |
+| Terminal | Fresh locked npm install, production build and all five Chromium journeys passed. |
+| Software factory | 29 tests and six subtests passed. The C22 plan validated. |
+| GitHub CI | [Branch checks](https://github.com/raghavbadhwar/AegisQuant/actions/runs/47058389721) · [Pull request checks](https://github.com/raghavbadhwar/AegisQuant/actions/runs/47058397161) |
+
+The restoration exercise covers a quiesced single-user Linux workspace. The
+promotion observations and paper scenarios use fixtures. Hosted identity,
+tenant isolation and a real filing promotion remain open qualification gates.
