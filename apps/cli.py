@@ -102,6 +102,10 @@ def pit_ingest_sec(
     filing_end: Annotated[
         str | None, typer.Option("--to", help="Latest filing date (YYYY-MM-DD)")
     ] = None,
+    original_primary: Annotated[
+        bool,
+        typer.Option("--original-primary", help="Capture and verify the original SEC submission"),
+    ] = False,
 ) -> None:
     """Acquire official SEC filing artifacts; records are content-addressed and immutable."""
     artifacts = ingest_sec(
@@ -110,6 +114,7 @@ def pit_ingest_sec(
         tuple(tickers),
         filing_start=date.fromisoformat(filing_start) if filing_start else None,
         filing_end=date.fromisoformat(filing_end) if filing_end else None,
+        original_primary=original_primary,
     )
     typer.echo(
         canonical_json(

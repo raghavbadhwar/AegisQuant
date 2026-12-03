@@ -60,3 +60,31 @@ two cases exercise transport and typed output only. The real holdout, native
 comparator run and prospective evaluation remain open.
 
 [OpenCode catalog](https://opencode.ai/docs/console/models/) · [OpenRouter catalog](https://openrouter.ai/api/v1/models)
+
+### Follow-up under the existing release
+
+An independent audit recovered Caterpillar's two original primaries from
+the official complete submissions by accession. Both rendered responses
+again add one 106-byte delivery script. Inventory increased from $17.082B
+to $18.595B, a $1.513B change, with consolidated source cells `f-170` and
+`f-166`. Gross margin and net trade receivables reported `missing_input`.
+Caterpillar does not expose a matching consolidated gross-profit cell for
+these periods. The comparison does not infer it from a cost-of-revenue cell.
+The packet one microsecond before the cutoff had zero source cells.
+
+| CAT accession | Complete submission SHA-256 | Original primary SHA-256 | SEC acceptance UTC |
+|---|---|---|---|
+| 0000018230-24-000045 | `d54fa9feab97e9dd206048946244d9b953469968896a8cbcb5c1ac157c206bbf` | `5a8babfd741e48d9054ee68ededa40afafddf1b719ac63037d682a7b3263e8e1` | 2024-08-07 14:40:25 |
+| 0000018230-25-000040 | `690b54e751d8b7dcfc468d3eff61f063db64504b8222a5b0c73ff2122b6a7bc7` | `f71781dd1b7ab75e3efed279076774f1b4a5d787a81cdf2b63ff983570e858b6` | 2025-08-06 13:35:30 |
+
+[2024 complete submission](https://www.sec.gov/Archives/edgar/data/18230/000001823024000045/0000018230-24-000045.txt) · [2025 complete submission](https://www.sec.gov/Archives/edgar/data/18230/000001823025000040/0000018230-25-000040.txt)
+
+The deterministic baseline matched both synthetic reference answers. The
+end-to-end free routes received zero matches. With the existing full-quote
+budget, Nemotron returned a verified free-model response for the inventory
+case, using 280 input and 494 output tokens. Gemma then returned an HTTP
+error. Nemotron timed out on the other case. This isolated a route failure
+after a successful analyst completion without producing a publishable
+reviewed answer. The small fixture probes are descriptive and supply no
+holdout qualification or accuracy interval.
+[Paired scores](synthetic-matched-scores.json) · [Inventory full-quote receipt](reported-inventory.openrouter-full.json) · [Capex full-quote receipt](corroborated-target.openrouter-full.json)

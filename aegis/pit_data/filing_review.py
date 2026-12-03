@@ -29,6 +29,7 @@ from .filing_change import (
     compare_filing_metric,
 )
 from .models import PITArtifact
+from .sec_original import has_original_primary, verify_original_primary
 
 _XBRLI = "{http://www.xbrl.org/2003/instance}"
 _INLINE = ("{http://www.xbrl.org/2013/inlineXBRL}", "{http://www.xbrl.org/2008/inlineXBRL}")
@@ -115,6 +116,8 @@ def _source(lake: Path, artifact: PITArtifact) -> tuple[bytes, str, str]:
     compact = accession.replace("-", "")
     archive_url = f"https://www.sec.gov/Archives/edgar/data/{int(cik)}/{compact}/"
     expected_url = archive_url + quote(document, safe="")
+    if has_original_primary(artifact):
+        return verify_original_primary(lake, artifact), expected_url, cik
     name = Path(artifact.raw_path).name
     if name not in {f"{artifact.sha256}.html", f"{artifact.sha256}.txt"}:
         raise PITArchiveError("filing raw path does not match the recorded hash")

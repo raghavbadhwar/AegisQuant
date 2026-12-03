@@ -346,3 +346,15 @@ both original Apple documents from the official complete submissions. The two
 issuer captures and matched synthetic free-route probes advance qualification
 without satisfying another full rubric row. The score remains **15/100**.
 [Recovery, SEC evidence and route receipts](evidence/dec-03-recovery/)
+
+
+### Original SEC primaries
+
+Independent review approved an additional 5 points for accession provenance,
+retries, cutoff checks, amendment handling and integrity failure, and 5 points
+for first-party filing acquisition and updates across issuers. These awards
+apply after exact C29 verification and publication, raising the substantiated
+total to **25/100**. The draft PR records release checks. The reviewed cases
+include two audited 10-Q pairs and a separate 10-K/10-K/A amendment capture.
+The wider form and sector comparison row and the sealed historical replay row
+remain open. [Pinned original evidence and review](evidence/original-sec-primary/)

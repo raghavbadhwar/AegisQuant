@@ -69,6 +69,18 @@ unemployment. The six observations share two quarters, and the exact CSVs
 became eligible after those quarters.
 [CBO archive and reproducible comparison](evidence/cbo-vintages/)
 
+## C29 original filing checkpoint
+
+Independent review approved the first-party original capture across Apple,
+Caterpillar and Tesla, including an annual amendment. It supports 5 more points
+for evidence and reproducibility and 5 more for real-world data coverage once
+the exact C29 release checks pass. The PR records the release check status.
+The original-primary mode is opt-in. C30 will make original-source archives
+portable through the terminal's quiesced workspace backup and bind the
+deterministic source result to the recoverable journal.
+[Original filing evidence](evidence/original-sec-primary/) ·
+[C30 contract](../../tools/software-factory/qualification/original-sec-workspace.md)
+
 ## Continue the campaign
 
 1. Start from the draft PR branch. Read `AGENTS.md`, the frozen rubric and
@@ -77,7 +89,7 @@ became eligible after those quarters.
    explicit restart against an injected conflict. Exercise the combined browser
    and quiesced restore across a server restart and bind source-tool receipts
    to the restored operation.
-3. Capture original filings using authorized access. Freeze issuer-disjoint
+3. Use C29 original captures and record rights for acquisition, retention and model disclosure. Freeze issuer-disjoint
    packets and independent labels before tuning or evaluation. Run the
    deterministic baseline, incumbent, challenger and native comparator on
    identical packet and cutoff hashes. Archive accuracy, critical omissions,
