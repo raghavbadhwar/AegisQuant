@@ -78,3 +78,31 @@ See the [upstream capability comparison](HARNESS_GAPS.md) for source-pinned gaps
 
 Use the receipt and evidence packet to feed [the policy learning loop](DESK_LEARNING.md)
 with an independently reviewed reference answer.
+
+## Offline workspace recovery
+
+On a local Linux host, stop the terminal and its archive writers before exporting.
+Keep both stopped through capture. Supply the configured filing-only archive root.
+
+```bash
+.venv/bin/python -m apps.terminal_backup backup \
+  --state run_data/terminal --archive data/pit --archive-kind archived \
+  --quiesced /path/to/new-backup
+.venv/bin/python -m apps.terminal_backup verify /path/to/new-backup --sha256 MANIFEST_DIGEST
+.venv/bin/python -m apps.terminal_backup restore \
+  /path/to/new-backup /path/to/new-workspace --sha256 MANIFEST_DIGEST
+```
+
+Use the emitted manifest digest for verification. Restore requires a fresh destination.
+Point `AEGIS_TERMINAL_STATE` at the restored `state` directory and `AEGIS_PIT_ARCHIVE`
+at the restored `archive` directory. Set `AEGIS_DESK_ARCHIVE_KIND` to the archive kind
+used in the export. Credentials and runtime configuration are provisioned separately.
+
+## Compact model output
+
+Set `AEGIS_DESK_RESPONSE_MODE=selection-v1` to evaluate the compact selection
+protocol with a configured analyst and reviewer. It supplies exact eligible
+excerpts with short numbered aliases and grouped UTC availability times. The
+application turns selected aliases into the original verified citations. The
+full-quote mode remains the default. Receipts for both modes validate against
+their original packets.

@@ -115,3 +115,49 @@ two operational failures stayed fixed. An all-outage test now scores zero correc
 cases. C17 passed two focused checks and 369 offline application tests at its
 reviewed release. Patch SHA-256
 `8b12c8e1a70ef15ec7e0edca7088523d64e06efc86daa2976f853f8537b7c0ae`.
+
+### Offline workspace recovery
+
+C18 captures the local filing workspace in a hash-bound directory and validates it
+before publishing to a new destination. The independent release review rejected the
+first implementation after identifying budget, path traversal and database-schema
+gaps. The repaired bytes passed all six original acceptance cases, four additional
+independent probes, Ruff, mypy and 373 isolated application tests. Patch SHA-256
+`d79b04dde370f8c140029e82dce9fce41c7885a656bbe8e89bd188d02d3c536a`.
+
+The fresh terminal reopened the restored watchlist, thesis approval history, paper run,
+filing comparison, and model receipts without contacting a provider. A pending model
+operation retained its previous status and made no duplicate call. The restore tests
+used labeled synthetic filings. [Recovery instructions](MODEL_DESK.md#offline-workspace-recovery)
+
+### Native comparator reconnaissance
+
+TradingAgents v1.0.1 ran a packet-only integration against its unmodified native
+engine, filing tool and evidence recorder. Both scripted checks preserved the exact
+eligible excerpts and withheld a future fact. One authorized loopback Qwen run on the
+Apple margin question timed out after 15.04 seconds before a completed tool call or
+answer. The native failure trace retains the model and packet hashes. It is a single
+adapted route probe with final usage unavailable. [Comparator and reproduction](evidence/tradingagents-comparator/README.md)
+
+### Human holdout availability
+
+The public FinanceBench and FinRank data use noncommercial terms. FinanceBench's
+extraction cases and FinRank's harder distractor packets did not yield suitable,
+directly scoreable cases under the selector's exact quote and packet limits in the
+screened set. The product qualification needs independent references authored against
+appropriately scoped EDGAR materials or a separately qualified retrieval and computation
+track. No benchmark labels from those datasets were redistributed.
+[FinanceBench](https://github.com/patronus-ai/financebench) · [FinRank](https://github.com/datanxt/FinRank/tree/916dc27e77b90e294ea1b3a2cc5b0abcf07392d1)
+
+### Compact selector implementation
+
+C19 integrated the opt-in selection protocol and preserved byte-identical legacy
+receipts and their outer manifests. The independent review required retaining the
+per-excerpt availability context and rejecting impossible reviewer outcomes. The
+repaired candidate passed 11 original acceptance cases, three independent repair
+probes, Ruff, mypy and 380 isolated application tests. Patch SHA-256
+`c1174eb2a25308c846e16dcaf1a7ec829d170c0eef8f03a5ceb5e31bd6096017`.
+
+The earlier 4/4 Apple result used the short prototype prompts described above.
+The reviewed implementation adds UTC availability metadata. Production inference
+quality on independently authored, unseen evidence remains unmeasured.
