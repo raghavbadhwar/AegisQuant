@@ -1,0 +1,10 @@
+{
+  "decision": "reject",
+  "summary": "Independent review of exact repaired candidate, 78 focused tests passed and both pinned C38 native-failure score receipts replayed byte for byte. Rehashed and externally pinned contradictory or ambiguous traces still earn exact-match credit.",
+  "reasons": [
+    "Completion integrity: _Run and _Outcome discard native events and outcome.error. A synthetically reviewed trace with completed outcome, valid answer and reconciled usage but an observed terminal turn.failed event sequence earns exact_match; a non-null outcome.error also earns exact_match. Reproduce by adding the archived apple-q3-margin-before-cutoff.json runs[0].events to the positive fixture run, or set outcome.error={code:timeout}, then recompute exact trace and approval digests. Reject explicit failed outcomes and reconcile a present native event stream with terminal turn.completed and its recorded answer/usage. Preserve acceptance of the contract minimal projection when no optional events are present.",
+    "Unambiguous source: a freshly pinned trace can declare both \"mode\": \"scripted\" and \"mode\": \"loopback\" in its run and earn exact_match because duplicate JSON members collapse to the last value before validating the mode. Reject duplicate JSON object members in the new raw trace path before interpreting mode or other provenance fields. Preserve legacy report behavior."
+  ],
+  "candidate_sha256": "ab2c93a419c4aff41c844336af3ef0967a820b81e633b70d1e8c9ad02fc1fba9",
+  "base": "bb3d62a5b166b219b0b6ad47288d4c957e95fc1f"
+}

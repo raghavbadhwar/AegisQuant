@@ -1,0 +1,72 @@
+{
+  "ticket": "C36-same-period-restatements",
+  "base": "4694d2d256f8437cc791e4d5fa8e20c1c42a2340",
+  "contract": "same-period-restatements.md",
+  "sources": "sources.json",
+  "public_question": "How should original and amended SEC filings be linked for a point-in-time correction view?",
+  "reads": [],
+  "tasks": [
+    {
+      "id": "evidence",
+      "role": "research",
+      "depends_on": [],
+      "max_attempts": 2,
+      "reuse_source_ids": [
+        "sec-filing-hours"
+      ],
+      "reuse_reason": "Reuse approved SEC filing and acceptance-clock evidence; the C34 Sol\u00e9sence adjustment has a separate original-source audit."
+    },
+    {
+      "id": "implementation",
+      "role": "build",
+      "depends_on": [],
+      "max_attempts": 2,
+      "owns": [
+        "aegis/pit_data/filing_restatement.py",
+        "aegis/pit_data/filing_review.py",
+        "apps/terminal_api.py"
+      ],
+      "goal": "Implement the acceptance contract."
+    },
+    {
+      "id": "acceptance",
+      "role": "test",
+      "depends_on": [],
+      "max_attempts": 2,
+      "owns": [
+        "tests/acceptance/test_filing_restatement.py"
+      ],
+      "goal": "Independently exercise the acceptance contract."
+    },
+    {
+      "id": "integration",
+      "role": "integrate",
+      "depends_on": [
+        "evidence",
+        "implementation",
+        "acceptance"
+      ],
+      "max_attempts": 2
+    },
+    {
+      "id": "examination",
+      "role": "review",
+      "depends_on": [
+        "integration",
+        "evidence"
+      ],
+      "max_attempts": 2
+    },
+    {
+      "id": "handoff",
+      "role": "release",
+      "depends_on": [
+        "examination",
+        "integration",
+        "acceptance",
+        "evidence"
+      ],
+      "max_attempts": 2
+    }
+  ]
+}

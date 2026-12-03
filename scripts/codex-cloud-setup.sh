@@ -34,5 +34,5 @@ else
     fi
 fi
 
-"$uv_bin" sync --locked --python 3.12 --group dev --extra lab --extra dashboard
+"$uv_bin" sync --locked --python 3.12 --group dev --extra lab --extra dashboard --extra terminal
 bash scripts/codex-cloud-smoke.sh

@@ -51,6 +51,25 @@ def test_batch_failure_is_atomic() -> None:
     assert broker.state() == before
 
 
+def test_buying_power_accounts_for_open_gap_and_costs() -> None:
+    broker = SimBroker(1_000)
+    order = Order(
+        order_id="open-buy",
+        case_id="case-1",
+        ticker="AAPL",
+        side="buy",
+        quantity=10.0,
+        reference_price=110.0,
+        created_at=NOW,
+        execution_mode="historical",
+    )
+    (fill,) = broker.execute_batch((order,), POLICY, NOW, cash_floor=Decimal("200"))
+    assert fill.quantity == 7
+    assert fill.price == pytest.approx(110.055)
+    assert broker.quantities() == {"AAPL": 7}
+    assert broker.cash >= Decimal("200")
+
+
 def test_short_sale_is_denied_atomically() -> None:
     broker = SimBroker(1_000)
     sell = Order(

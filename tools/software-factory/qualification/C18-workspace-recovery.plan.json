@@ -1,0 +1,71 @@
+{
+  "ticket": "C18-workspace-recovery",
+  "base": "50f231971eb6b99f6d7cd9fae4c34c5e9b744fc8",
+  "contract": "workspace-recovery.md",
+  "sources": "sources.json",
+  "public_question": "How can a committed SQLite database be snapshotted without rewriting the source?",
+  "reads": [],
+  "tasks": [
+    {
+      "id": "evidence",
+      "role": "research",
+      "depends_on": [],
+      "max_attempts": 2,
+      "reuse_source_ids": [
+        "sqlite-backup"
+      ],
+      "reuse_reason": "The frozen upstream reference establishes the qualification requirement."
+    },
+    {
+      "id": "implementation",
+      "role": "build",
+      "depends_on": [],
+      "max_attempts": 2,
+      "owns": [
+        "apps/terminal_backup.py",
+        "apps/workspace_backup.py"
+      ],
+      "goal": "Implement the acceptance contract."
+    },
+    {
+      "id": "acceptance",
+      "role": "test",
+      "depends_on": [],
+      "max_attempts": 2,
+      "owns": [
+        "tests/acceptance/test_terminal_backup.py"
+      ],
+      "goal": "Independently exercise the acceptance contract."
+    },
+    {
+      "id": "integration",
+      "role": "integrate",
+      "depends_on": [
+        "evidence",
+        "implementation",
+        "acceptance"
+      ],
+      "max_attempts": 2
+    },
+    {
+      "id": "examination",
+      "role": "review",
+      "depends_on": [
+        "integration",
+        "evidence"
+      ],
+      "max_attempts": 2
+    },
+    {
+      "id": "handoff",
+      "role": "release",
+      "depends_on": [
+        "examination",
+        "integration",
+        "acceptance",
+        "evidence"
+      ],
+      "max_attempts": 2
+    }
+  ]
+}

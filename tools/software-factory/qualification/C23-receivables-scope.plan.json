@@ -1,0 +1,70 @@
+{
+  "ticket": "C23-receivables-scope",
+  "base": "ce1e5c6b06615e1c2d018f6ae2f3f2ce361f6ce9",
+  "contract": "receivables-scope.md",
+  "sources": "receivables-scope.sources.json",
+  "public_question": "What is the difference between trade and other receivables and the separately reported finance receivables line?",
+  "reads": [],
+  "tasks": [
+    {
+      "id": "evidence",
+      "role": "research",
+      "depends_on": [],
+      "max_attempts": 2,
+      "reuse_source_ids": [
+        "cat-q2-2025-finance-lines"
+      ],
+      "reuse_reason": "The independently reviewed Caterpillar filing extracts document separate reporting for trade and finance receivables."
+    },
+    {
+      "id": "implementation",
+      "role": "build",
+      "depends_on": [],
+      "max_attempts": 2,
+      "owns": [
+        "aegis/pit_data/filing_review.py"
+      ],
+      "goal": "Implement the acceptance contract."
+    },
+    {
+      "id": "acceptance",
+      "role": "test",
+      "depends_on": [],
+      "max_attempts": 2,
+      "owns": [
+        "tests/pit_data/test_receivables_scope.py"
+      ],
+      "goal": "Independently exercise the acceptance contract."
+    },
+    {
+      "id": "integration",
+      "role": "integrate",
+      "depends_on": [
+        "evidence",
+        "implementation",
+        "acceptance"
+      ],
+      "max_attempts": 2
+    },
+    {
+      "id": "examination",
+      "role": "review",
+      "depends_on": [
+        "integration",
+        "evidence"
+      ],
+      "max_attempts": 2
+    },
+    {
+      "id": "handoff",
+      "role": "release",
+      "depends_on": [
+        "examination",
+        "integration",
+        "acceptance",
+        "evidence"
+      ],
+      "max_attempts": 2
+    }
+  ]
+}

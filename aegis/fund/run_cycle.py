@@ -16,7 +16,12 @@ from aegis.contracts import (
     canonical_sha256,
 )
 from aegis.data import DataClient, DataIntegrityError, PointInTimeViolation
-from aegis.fund.execution import build_orders
+from aegis.fund.execution import (
+    OpeningWindow,
+    assess_opening_risk,
+    build_orders,
+    plan_opening_execution,
+)
 from aegis.fund.ledger import CycleRecord, SQLiteRunLedger
 from aegis.fund.models import ForecastProvider
 from aegis.fund.spec import FundConfiguration
@@ -46,11 +51,15 @@ def run_cycle(
     data_client: DataClient,
     forecast_provider: ForecastProvider,
     ledger: SQLiteRunLedger | None = None,
+    *,
+    opening_window: OpeningWindow | None = None,
 ) -> CycleRecord:
     """Run the sole deterministic portfolio/risk/simulated-execution path."""
     risk_policy = fund.master_risk if isinstance(fund, FundMandate) else fund.risk
     if broker.is_live_broker:
         raise RuntimeError("live brokers are forbidden")
+    if opening_window is not None and case.mode != "historical":
+        raise RuntimeError("fixture opening observations require historical mode")
     if case.mode in {"replay", "historical"} and (
         data_client.network_enabled or forecast_provider.network_enabled
     ):
@@ -140,19 +149,86 @@ def run_cycle(
     fills: tuple[Fill, ...] = ()
     before_execution = broker.state()
     hold_existing_book = bool(held) and proposal.target_weights == current_weights
-    if risk.decision.approved and not hold_existing_book:
-        orders = build_orders(
-            case_id=case.case_id,
-            final_weights=risk.decision.final_weights,
-            current_quantities=held,
-            marks=marks,
-            equity=equity_before_decimal,
-            created_at=case.created_at,
-            execution_mode=_execution_mode(case),
+    opening_plan = None
+    opening_execution = None
+    mark_at = case.created_at
+    order_at = case.created_at
+    execution_equity = equity_before_decimal
+    execution_weights = None
+    cash_floor = None
+    if opening_window is not None:
+        opening_plan = plan_opening_execution(
+            opening_window,
+            case=case,
+            broker=broker,
+            policy=risk_policy,
+            proposal=proposal,
+            decision_risk=risk,
+            decision_marks=marks,
+            sector_by_ticker=sector_by_ticker,
+            strategy_allocations=strategy_allocations,
+            dataset_hash=data_client.dataset_hash,
         )
-        fills = broker.execute_batch(orders, risk_policy, case.created_at)
+        marks = opening_plan.marks
+        opening_execution = opening_plan.trace
+        mark_at = opening_execution.mark_at
+        opening_risk = opening_execution.opening_risk
+        if opening_risk is not None and opening_risk.decision.approved:
+            if opening_plan.equity is None:
+                raise BrokerError("opening execution requires marked equity")
+            execution_equity = opening_plan.equity
+            execution_weights = opening_risk.decision.final_weights
+            order_at = opening_execution.decision_at
+            cash_floor = execution_equity * Decimal(str(risk_policy.minimum_cash_pct))
+    elif risk.decision.approved and not hold_existing_book:
+        execution_weights = risk.decision.final_weights
 
-    positions = broker.positions(marks, case.created_at)
+    if execution_weights is not None:
+        try:
+            orders = build_orders(
+                case_id=case.case_id,
+                final_weights=execution_weights,
+                current_quantities=held,
+                marks=marks,
+                equity=execution_equity,
+                created_at=order_at,
+                execution_mode=_execution_mode(case),
+                cost_policy=risk_policy if opening_plan is not None else None,
+            )
+            fills = broker.execute_batch(orders, risk_policy, mark_at, cash_floor=cash_floor)
+            if opening_plan is not None and opening_execution is not None and fills:
+                realized = broker.weights(marks)
+                post_fill_risk = assess_opening_risk(
+                    proposal,
+                    realized,
+                    opening_plan.current_weights or {},
+                    risk_policy,
+                    sector_by_ticker,
+                    strategy_allocations,
+                )
+                allowed = post_fill_risk.decision.final_weights
+                if not post_fill_risk.decision.approved or any(
+                    abs(realized.get(ticker, 0.0) - allowed.get(ticker, 0.0)) > 1e-12
+                    for ticker in realized.keys() | allowed.keys()
+                ):
+                    broker.restore(before_execution)
+                    fills = ()
+                    outcome = "risk_denied"
+                else:
+                    filled = {fill.order_id: fill.quantity for fill in fills}
+                    outcome = (
+                        "filled"
+                        if all(filled.get(order.order_id) == order.quantity for order in orders)
+                        else "partially_filled"
+                    )
+                opening_execution = opening_execution.model_copy(
+                    update={"status": outcome, "post_fill_risk": post_fill_risk}
+                )
+        except Exception:
+            broker.restore(before_execution)
+            raise
+
+    positions = broker.positions(marks, mark_at)
     nav_after_decimal = broker.equity(marks)
     if broker.cash < 0:
         broker.restore(before_execution)
@@ -221,6 +297,11 @@ def run_cycle(
                     (ticker, str(cost)) for ticker, cost in before_execution.average_costs
                 ],
             },
+            **(
+                {"opening_execution": opening_execution.model_dump(mode="json")}
+                if opening_execution is not None
+                else {}
+            ),
         }
     )[:32]
     record = CycleRecord(
@@ -245,6 +326,7 @@ def run_cycle(
         nav_after=float(nav_after_decimal),
         master_portfolio=master_portfolio,
         quant_research_bundle=dossier.quant_research_bundle,
+        opening_execution=opening_execution,
     )
     if ledger is not None:
         try:

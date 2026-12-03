@@ -1,0 +1,20 @@
+[
+  {
+    "id": "opencode-free-client",
+    "url": "https://opencode.ai/docs/console/api/inference/",
+    "text": "Free-tier chat models are only available from within OpenCode; other clients receive HTTP 403, even with an API key.",
+    "checked": "2026-12-03"
+  },
+  {
+    "id": "opencode-free-jev",
+    "url": "https://opencode.ai/docs/console/models/",
+    "text": "Use jev-1.13-free to use the limited-time free model, which runs Jev 1.13.",
+    "checked": "2026-12-03"
+  },
+  {
+    "id": "typesafe-noul",
+    "url": "https://docs.typesafe.ai/primitives/noul",
+    "text": "A Noul question asks Jev to evaluate a yes/no question and return the probability that the answer is yes.",
+    "checked": "2026-12-03"
+  }
+]

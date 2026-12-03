@@ -1,0 +1,34 @@
+{
+  "cat-q2-not-ytd-operating-profit": {
+    "eligible_ids": [
+      "cat-10q-q2-consolidated-operating-profit",
+      "cat-10q-h1-consolidated-operating-profit"
+    ],
+    "packet_file_sha256": "6da6d3feb7110c31d2f29132a07453e7d062a3edc5e4032a53027f4284d62155",
+    "reference_status": "answered"
+  },
+  "cat-trade-only-receivables-withheld": {
+    "eligible_ids": [
+      "cat-10q-current-trade-and-other",
+      "cat-10q-current-finance"
+    ],
+    "packet_file_sha256": "978cb1b1093546af0625aa6c20001358f04e06e363a9e41f0c88e33d15058bb5",
+    "reference_status": "abstained"
+  },
+  "nvda-h20-before-realized": {
+    "eligible_ids": [
+      "nvda-8k-h20-forecast"
+    ],
+    "packet_file_sha256": "b6a4286c5efb68c54ddbec0c5beaa50f5796ef63c0d2e4a68b1264c9079b9bb8",
+    "reference_status": "abstained"
+  },
+  "nvda-h20-reported-scope": {
+    "eligible_ids": [
+      "nvda-8k-h20-forecast",
+      "nvda-10q-h20-incurred",
+      "nvda-10q-h20-components"
+    ],
+    "packet_file_sha256": "ccec7141d7ae5e59f344aaed585668af480ca30648f9c40f470f63abb5ab5888",
+    "reference_status": "answered"
+  }
+}

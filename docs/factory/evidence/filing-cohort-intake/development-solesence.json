@@ -1,0 +1,26 @@
+[
+  {
+    "issuer_cik": "883107",
+    "accession": "0001999371-25-017415",
+    "period_start": "2025-07-01",
+    "period_end": "2025-09-30"
+  },
+  {
+    "issuer_cik": "883107",
+    "accession": "0001999371-25-017415",
+    "period_start": "2025-09-30",
+    "period_end": "2025-09-30"
+  },
+  {
+    "issuer_cik": "883107",
+    "accession": "0001999371-26-025094",
+    "period_start": "2025-07-01",
+    "period_end": "2025-09-30"
+  },
+  {
+    "issuer_cik": "883107",
+    "accession": "0001999371-26-025094",
+    "period_start": "2025-09-30",
+    "period_end": "2025-09-30"
+  }
+]

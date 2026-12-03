@@ -1,0 +1,130 @@
+{
+  "scope": "Independent comparison of archived synthetic capture artifacts. No new provider calls. The archive contains provider response digests and relay observations, without response bodies.",
+  "route_id": "tradingagents-native-synthetic-paired-retry",
+  "reviewer_id": "c40-independent-capture-audit",
+  "engine_revision": "121265d18d467ac717f7af99cb0d669c15d2e73c",
+  "adapter_sha256": "5f099e7822f4ae91cc4d73271abd1ed0fde7b942d88ecd03938216cfeafd7c2f",
+  "observed_model": "nvidia/nemotron-3.5-super-vl:free",
+  "archive_hash_manifest_sha256": "5459914c09a080ac47e90bb560bc5024a77e16114b40db015d912414c9c62a68",
+  "approved_capture_record_sha256": "ad8f3fa350702a2ddd0dc16a0bb4cf2d5be067cab65bf07265dd5ac742a22f10",
+  "cases": [
+    {
+      "case_id": "reported-inventory",
+      "original_trace_sha256": "990e6b06536148efe5f88ac9aa9169f63a75fd8281980ae09cf1ff38638f71a9",
+      "bound_trace_sha256": "2a0fc51bbfb3f6cdb253b0b7f5eb0bf30d028c15f0c5e7d4e2117735d1fe59d2",
+      "packet_file_sha256": "0072e2ed6dd2085f9c1edeab7cb71e038d88c96ac98c869d477dfe3b016a109f",
+      "packet_sha256": "9559c83cb3f3ab55d9912b46b1103286ef9e136367c0ed3ee93522e5866fdf1d",
+      "cutoff": "2025-05-12T15:00:00+00:00",
+      "original_run_fields_preserved_except_approved_call_enrichment": true,
+      "desk_answer_schema_valid": false,
+      "finish_reasons_in_request_order": [
+        "tool_calls",
+        "stop"
+      ],
+      "wire_calls": [
+        {
+          "ordinal": 1,
+          "relay_sha256": "04b3a36655ea55007e81ae4436f9adc413d3f0f86572777d47f592361023394e",
+          "request_sha256": "274279b8318e0d3aa5e4f4a08d076d2eba259056f0b2b0990d73c190c9dcbd2c",
+          "response_sha256": "73f9c16315d7f91552acfab9f1777d172ad0cd2e583a3f21fed26b911d4ee358",
+          "finish_reason": "tool_calls",
+          "prompt_tokens": 883,
+          "completion_tokens": 158,
+          "latency_ms": 2285.372102999986
+        },
+        {
+          "ordinal": 2,
+          "relay_sha256": "d4cbc4c05250ceb6a8ca750e9d810f49b5b015666f84c002183e861a29fd29fa",
+          "request_sha256": "d42ac6baae0679ea52f587292d1daa71e874cbafb2ae6302939352987b24bf51",
+          "response_sha256": "fcc2164f899ac6d9edb995eb97d1e548a890183f8113a44869fbcd0e85187055",
+          "finish_reason": "stop",
+          "prompt_tokens": 1200,
+          "completion_tokens": 327,
+          "latency_ms": 4559.4308070000125
+        }
+      ],
+      "all_wire_usage": {
+        "prompt_tokens": 2083,
+        "completion_tokens": 485,
+        "latency_ms": 6844.8029099999985
+      },
+      "native_terminal_usage": {
+        "cacheReadTokens": 0,
+        "inputTokens": 2083,
+        "outputTokens": 485,
+        "reasoningTokens": 0
+      },
+      "native_terminal_excluded_wire_attempts": 0
+    },
+    {
+      "case_id": "corroborated-target",
+      "original_trace_sha256": "18187c8a0a52967298d02e9204fbe752d9da19b7fa3459f805d279be1127757e",
+      "bound_trace_sha256": "cdaa42aea3e93d2a2004522af2aa8c7855df5f350f9e5b86c47b14e38f60342f",
+      "packet_file_sha256": "64723bf8e682ffea1813b41cfb32ba5f170b3d03e6f53087d737870d6c7ec9b9",
+      "packet_sha256": "7bd66e4f2ebeef3be07e127ec024e7745b6521b2d3778b28dc742a3302fceb7f",
+      "cutoff": "2025-05-12T15:00:00+00:00",
+      "original_run_fields_preserved_except_approved_call_enrichment": true,
+      "desk_answer_schema_valid": false,
+      "finish_reasons_in_request_order": [
+        "tool_calls",
+        "length",
+        "length",
+        "stop"
+      ],
+      "wire_calls": [
+        {
+          "ordinal": 3,
+          "relay_sha256": "bd60ae4164854af9bf84683e8a2bdacb65d1902981cfa7499c63d2ee6c2c2ae1",
+          "request_sha256": "fdc4c6b76d3e34a58eceb3bbae84e7cef4be69f14ddcd11feb859e53a3f9cda1",
+          "response_sha256": "94db07f5a3214c52b127ad7a335869fb4c32a09d8ff689179b41b5a1170b6d8b",
+          "finish_reason": "tool_calls",
+          "prompt_tokens": 883,
+          "completion_tokens": 132,
+          "latency_ms": 1476.2114579999661
+        },
+        {
+          "ordinal": 4,
+          "relay_sha256": "045c6d2b30e710b27450b88c7e47b7a5b960802cca015e5a28f8a93b7d6a5655",
+          "request_sha256": "de796d2d12765723940969dcec9ca72302f53043a7b9dd5b2412702cc6159ef5",
+          "response_sha256": "bb69f3d5f04b0d9717b4071a8ed4e62cd5ea2176a2ed24d3432728aebdc6c5bf",
+          "finish_reason": "length",
+          "prompt_tokens": 1203,
+          "completion_tokens": 384,
+          "latency_ms": 5233.483246999981
+        },
+        {
+          "ordinal": 5,
+          "relay_sha256": "4e903c2145869a2d3bd4e5d8219efeef7e13febeaca9512c24c9354fcf9720cd",
+          "request_sha256": "de796d2d12765723940969dcec9ca72302f53043a7b9dd5b2412702cc6159ef5",
+          "response_sha256": "51dcbc0e1b11af905edbca79073c32fcb6282c0098dbf3fa7e7818ba5d58e07c",
+          "finish_reason": "length",
+          "prompt_tokens": 1203,
+          "completion_tokens": 384,
+          "latency_ms": 4524.853114000052
+        },
+        {
+          "ordinal": 6,
+          "relay_sha256": "8f7aa205d919216c69e8c1bfda41ae9cbc6977e9135f9bee7e52745e5a344f3c",
+          "request_sha256": "de796d2d12765723940969dcec9ca72302f53043a7b9dd5b2412702cc6159ef5",
+          "response_sha256": "742b76d452e819d6393ff6aafc8582a430b804faaddeed966cf5539d85495b4c",
+          "finish_reason": "stop",
+          "prompt_tokens": 1203,
+          "completion_tokens": 277,
+          "latency_ms": 2783.2748160000165
+        }
+      ],
+      "all_wire_usage": {
+        "prompt_tokens": 4492,
+        "completion_tokens": 1177,
+        "latency_ms": 14017.822635000015
+      },
+      "native_terminal_usage": {
+        "cacheReadTokens": 0,
+        "inputTokens": 2086,
+        "outputTokens": 409,
+        "reasoningTokens": 0
+      },
+      "native_terminal_excluded_wire_attempts": 2
+    }
+  ]
+}

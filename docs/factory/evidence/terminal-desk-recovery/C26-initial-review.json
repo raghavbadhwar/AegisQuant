@@ -1,0 +1,14 @@
+{
+  "candidate_sha256": "65f7c209ca5af4ca814756d357d9705034da2b4ae4d1be3e5c7492115c716ad7",
+  "patch_sha256": "886f84c22884da59563a9bdb0d30819e84e511bdceeb7066d767d2d786d2d530",
+  "request_id": "9ca4a1db75be3c00512cf1342aa344971ffe60157b89958b945163c55a036405",
+  "review": {
+    "decision": "reject",
+    "reasons": [
+      "Offline workspace verification accepted a canonical, correctly hash-linked committed analyst outcome whose saved exact quote is absent from the bound packet, even when the manifest digest is checked. DeskCheckpoint.inspect must validate the saved reply protocol, request identity and eligible quotations before publishing a verified workspace. Cover full-quote and compact paths with no inference.",
+      "After receipt publication failed, a correctly hashed completed journal with a committed reviewer rejection and a contradictory finalized accepted receipt returned HTTP 201 and indexed the reviewed result. Check that the finalized receipt follows the completed replies, separately from matching attempt metadata and receipt digests. Do this before offline restore or final retry publication.",
+      "Retain the tested successful paths. Nine sealed cases and five independent probes passed, including normalized lookup without rebuilding the frozen packet, refusal of cross-operation journals, adoption of an exact single-record reservation after SQLite rollback and refusal to adopt an unindexed journal containing a completed analyst outcome. Preserve historical CLI checkpoint compatibility and rerun both failing probes against the repaired production bytes."
+    ],
+    "summary": "Reject the initial C26 candidate. The journal verifies structure and hashes, yet two independently reproduced semantic inconsistencies survive integrity checks."
+  }
+}

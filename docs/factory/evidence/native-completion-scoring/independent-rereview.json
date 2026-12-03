@@ -1,0 +1,40 @@
+{
+  "base": "bb3d62a5b166b219b0b6ad47288d4c957e95fc1f",
+  "candidate_owned_files_sha256": "7dd46fd0530eab4bfb8bad288a3f07df1210e5de4174b4514cfde84f817e3972",
+  "candidate_patch_sha256": "b3156475f8b42044ddb38c412e82c8be578dcf6e5f2bff4f4ef12f66be72af1e",
+  "previous_candidate_owned_files_sha256": "ab2c93a419c4aff41c844336af3ef0967a820b81e633b70d1e8c9ad02fc1fba9",
+  "reviewed_at_utc": "2026-12-03T14:30:12.054312+00:00",
+  "focused_tests": {
+    "passed": 78,
+    "files": [
+      "tests/acceptance/test_native_desk_completions.py",
+      "tests/acceptance/test_native_desk_qualification.py",
+      "tests/acceptance/test_desk_qualification.py",
+      "tests/acceptance/test_qualification_passages.py"
+    ]
+  },
+  "independent_output_checks": {
+    "reconciled_native_terminal_event": "exact_match",
+    "malformed_answer_json": "operating_failure",
+    "last_failure_event": "rejected",
+    "embedded_failure_event": "rejected",
+    "explicit_error": "rejected",
+    "duplicate_engine_mode": "rejected",
+    "terminal_reasoning_usage_disagreement": "rejected",
+    "terminal_answer_disagreement": "rejected",
+    "mismatched_manifest_file_pin": "rejected_before_scoring",
+    "duplicate_manifest_member_with_matching_file_pin": "rejected"
+  },
+  "c38_byte_identical_scoring": {
+    "current": "a058559ac634b660911970f850e1644bd7a7916076fb45c030aa0305660023a7",
+    "cutoff": "4f7417bc0d8966e585fb8c668605698ecd361575368a0f2d3b5d35598990f45b"
+  },
+  "exploratory_synthetic_inventory_capture": {
+    "trace_sha256": "2a0fc51bbfb3f6cdb253b0b7f5eb0bf30d028c15f0c5e7d4e2117735d1fe59d2",
+    "result": "operating_failure",
+    "model_attempts": 2,
+    "prompt_tokens": 2083,
+    "completion_tokens": 485,
+    "latency_ms": 6844.8029099999985
+  }
+}

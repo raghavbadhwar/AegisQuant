@@ -1,0 +1,57 @@
+[
+  {
+    "issuer": "AAPL",
+    "previous": "0000320193-24-000081",
+    "current": "0000320193-25-000073",
+    "cutoff": "2025-08-02T00:00:00Z",
+    "metric": "inventory_balance",
+    "delta": "-240000000",
+    "margin_operands": [
+      39678000000,
+      85777000000,
+      43718000000,
+      94036000000
+    ],
+    "trade_reason": "missing_input"
+  },
+  {
+    "issuer": "CAT",
+    "previous": "0000018230-24-000045",
+    "current": "0000018230-25-000040",
+    "cutoff": "2025-08-07T00:00:00Z",
+    "metric": "inventory_balance",
+    "delta": "1513000000",
+    "margin_reason": "missing_input",
+    "trade_reason": "missing_input"
+  },
+  {
+    "issuer": "TSLA",
+    "previous": "0001628280-24-002390",
+    "current": "0001628280-25-003063",
+    "cutoff": "2025-01-31T00:00:00Z",
+    "metric": "inventory_balance",
+    "delta": "-1609000000",
+    "margin_operands": [
+      17660000000,
+      96773000000,
+      17450000000,
+      97690000000
+    ],
+    "trade_reason": "missing_input"
+  },
+  {
+    "issuer": "KO",
+    "previous": "0000021344-24-000009",
+    "current": "0000021344-25-000011",
+    "cutoff": "2025-02-21T00:00:00Z",
+    "metric": "inventory_balance",
+    "delta": "304000000",
+    "margin_operands": [
+      27234000000,
+      45754000000,
+      28737000000,
+      47061000000
+    ],
+    "trade_delta": "159000000"
+  }
+]

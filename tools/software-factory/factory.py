@@ -192,7 +192,15 @@ def evaluate(archive, files, args, scope, *, complete, integration=None):
                 "patch": patch,
                 "checks": result,
             }
-        tests = ["-m", "pytest", "-q", "-p", "no:cacheprovider"]
+        tests = [
+            "-m",
+            "pytest",
+            "-q",
+            "-p",
+            "no:cacheprovider",
+            "-m",
+            "not requires_loopback",
+        ]
         if complete:
             # Cheap static failures should surface before the full project suite.
             commands = [
@@ -380,8 +388,12 @@ def prepare(args):
         repair = {**roles["build"], "id": task["id"] + "-repair", "role": "build"}
         context = {
             "contract": contract,
-            "committed_read_context": inputs,
-            "candidate_files": files,
+            "committed_read_context": {
+                path: text for path, text in inputs.items() if path not in files
+            },
+            "candidate_sha256": digest(files),
+            "candidate_files": {path: files[path] for path in repair["owns"]},
+            "sealed_test_files": sorted(files.keys() - own),
             "instructions": "Correct the production files only. The independent tests and review rules are sealed.",
             **extra,
         }
@@ -428,11 +440,17 @@ def prepare(args):
         candidate = dep("integrate")
         ctx = {
             "contract": contract,
+            "base": base,
             "candidate_sha256": candidate["candidate_sha256"],
-            "files": candidate["files"],
+            "patch": candidate["patch"],
+            "files_changed": sorted(candidate["files"]),
             "checks": candidate["checks"],
             "research": dep("research"),
-            "committed_read_context": inputs,
+            "committed_read_context": {
+                path: text
+                for path, text in inputs.items()
+                if path not in candidate["files"]
+            },
         }
         if role == "review":
             ans = invoke(task, attempt, error, ctx)
@@ -471,7 +489,8 @@ def prepare(args):
             newctx = {
                 **ctx,
                 "candidate_sha256": checked["candidate_sha256"],
-                "files": files,
+                "patch": checked["patch"],
+                "files_changed": sorted(files),
                 "checks": checked["checks"],
                 "prior_review": review,
             }

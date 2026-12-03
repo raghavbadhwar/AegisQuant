@@ -58,6 +58,27 @@ N-PORT holdings must store both the portfolio reporting date and separately veri
 
 SEC does not supply an institutional-quality survivorship-free US price/universe layer. Historical performance validation therefore remains blocked on an approved market-data provider (e.g. CRSP/WRDS or a separately licensed, documented feed). Any temporary engineering feed must be marked non-release and must never qualify a strategy or fund.
 
+## CBO macro forecast vintages
+
+Capture the three pinned quarterly forecast CSVs from the Congressional Budget
+Office's official public data repository. The capture retains the original bytes,
+retrieval receipts, source report dates and file-availability cutoff. The source
+release is dated May 27, 2026. The exact CSV files become eligible at the next
+Eastern midnight, May 28 at 04:00 UTC. The original report dates identify each
+forecast vintage. Use a dedicated macro archive. The terminal workspace backup
+covers its configured filing archive. [CBO data catalog](https://www.cbo.gov/data/budget-economic-data) · [Pinned CSV files](https://github.com/US-CBO/cbo-data/tree/4b38d1b60ed63dc937d62613dd442278690a2ca1/data/economic/economic_projections)
+
+```bash
+.venv/bin/python -m apps.cbo_vintages capture --lake data/cbo
+.venv/bin/python -m apps.cbo_vintages query --lake data/cbo \
+  --as-of 2026-05-28T04:00:00Z --quarter 2026q4
+```
+
+The offline query provides projected annualized quarterly real GDP growth,
+unemployment and 10-year Treasury yields. Each row carries its unit, vintage,
+original file digest and CSV line. Compare vintages on the same reference
+quarter. [Live capture evidence](factory/evidence/cbo-vintages/) · [CBO license](https://github.com/US-CBO/cbo-data/blob/4b38d1b60ed63dc937d62613dd442278690a2ca1/LICENSE.md)
+
 ## Release checks
 
 The PIT test suite covers future-filing exclusion, causal availability, restatement visibility, immutable snapshot destinations, manifest/hash lineage, and raw capture. Real SEC artifacts and multi-date snapshots must still be acquired before any v3 release qualification can be considered.

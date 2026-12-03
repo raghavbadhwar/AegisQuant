@@ -1,0 +1,20 @@
+[
+  {
+    "id": "sec-filing-hours",
+    "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000081/0000320193-24-000081-index.htm",
+    "text": "The SEC assigns a filing date to EDGAR submissions. Apple accession 0000320193-24-000081 lists Filing Date 2024-08-02 and Accepted 2024-08-01 18:03:34.",
+    "checked": "2026-12-03"
+  },
+  {
+    "id": "harness2-replay-eval",
+    "url": "https://github.com/google-research/harness2/blob/6868817518876de8fd170c6a8354daca273b6191/README.md",
+    "text": "Judging and reporting must use the same benchmark, executor, subset, --k, --mode, and seed as the refinement run.",
+    "checked": "2026-12-03"
+  },
+  {
+    "id": "sqlite-backup",
+    "url": "https://docs.python.org/3.12/library/sqlite3.html#sqlite3.Connection.backup",
+    "text": "Create a backup of an SQLite database. Works even if the database is being accessed by other clients or concurrently by the same connection.",
+    "checked": "2026-12-03"
+  }
+]

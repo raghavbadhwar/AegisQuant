@@ -1,0 +1,27 @@
+{
+  "source": "archived SEC original primary",
+  "simulated_model": true,
+  "candidate_patch_sha256": "99261eda214c8ee12d7cb518c1746167c5ce33eac61c38b076527cbba5949a49",
+  "browser": "156.0.8078.79",
+  "original_and_restored_source_tool_sha256": "9fe244dda232da5be4d0a41fd609f79ab20676296c7bb04bce3726ca29e12899",
+  "original_and_restored_csv_sha256": "d31ad851d6de93b99933fba6f7069ac22af18eed703353b46c59401778557612",
+  "original_and_restored_model_receipt_sha256": "ea6fa645aaaa26e82bec526424443a0f117658e31de67e313427d1555bda1711",
+  "original_and_restored_packet_sha256": "6941614f24aaf0a59a269b0cb2e1078cbcf0e3891acecd4d353a0770ec7ca881",
+  "operation_id": "4cbd92f0-a061-4301-962b-d29f618c6153",
+  "model_calls": [
+    "recovery-analyst",
+    "recovery-reviewer"
+  ],
+  "replay_model_calls": 0,
+  "workspace": {
+    "file_count": 29,
+    "manifest_sha256": "c7c31a4e4143b2db5eba6cc29fbe8818a926e1514176386eca6d5fa5faa40197",
+    "schema_version": "aegis-terminal-workspace-v1",
+    "total_bytes": 87704510
+  },
+  "paper_original_run_id": "7470086e50beb53549a0d1b9340fb764",
+  "paper_new_run_id": "4f42910e79eea52adeea6418c4615e49",
+  "paper_result_digest": "764b94a4931bcc4242a20547fa51a500c0883b24c619b4b188c91166bf9f2782",
+  "paper_fill_count": 17,
+  "base_commit": "9234c39585c437f375936a5f0b35b51537618952"
+}

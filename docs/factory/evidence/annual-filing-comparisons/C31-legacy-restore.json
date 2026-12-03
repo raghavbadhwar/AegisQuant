@@ -1,0 +1,11 @@
+{
+  "earlier_release": "77e00e3dfb263843f1a277e4da5d61453f804813",
+  "old_tool_receipt_format": "aegis-filing-source-tool-v1",
+  "fixture": "synthetic original-format annual filings",
+  "restored_manifest_sha256": "83fec0f4e990d1226a51de3384bcf8fd6edb232065b2a765117a1fbb8a79cc6b",
+  "old_and_restored_response_sha256": "bae0f3ac4ae6d0f74d315b85d361d2ff816cd2af48e3fa0e91514d40a6873dee",
+  "old_and_restored_packet_sha256": "e306f0ddb8dabb3a60bf8fb20b3776b57eeca32b79e8d3f136e1cb9a3302a2c2",
+  "old_reservation_sha256": "6389fe1db70a5d778ac2e869c2e345c797e56ab659cbba95aa1cfb01815ade11",
+  "restored_model_call_count": 0,
+  "new_annual_model_call_count": 2
+}

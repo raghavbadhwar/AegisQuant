@@ -1,0 +1,74 @@
+{
+  "ticket": "C21-opencode-free-pair",
+  "base": "2b90b84035e98781353413084366d59cea6823b3",
+  "contract": "opencode-free-pair.md",
+  "sources": "opencode.sources.json",
+  "public_question": "How can the official OpenCode client and Jev API be used with explicitly free models?",
+  "reads": [],
+  "tasks": [
+    {
+      "id": "evidence",
+      "role": "research",
+      "depends_on": [],
+      "max_attempts": 2,
+      "reuse_source_ids": [
+        "opencode-free-client",
+        "opencode-free-jev",
+        "typesafe-noul"
+      ],
+      "reuse_reason": "The frozen upstream reference establishes the qualification requirement."
+    },
+    {
+      "id": "implementation",
+      "role": "build",
+      "depends_on": [],
+      "max_attempts": 2,
+      "owns": [
+        "aegis/harness/desk_opencode.py",
+        "aegis/harness/model_desk.py",
+        "apps/opencode_desk.py"
+      ],
+      "goal": "Implement the acceptance contract."
+    },
+    {
+      "id": "acceptance",
+      "role": "test",
+      "depends_on": [],
+      "max_attempts": 2,
+      "owns": [
+        "tests/acceptance/test_opencode_desk.py"
+      ],
+      "goal": "Independently exercise the acceptance contract."
+    },
+    {
+      "id": "integration",
+      "role": "integrate",
+      "depends_on": [
+        "evidence",
+        "implementation",
+        "acceptance"
+      ],
+      "max_attempts": 2
+    },
+    {
+      "id": "examination",
+      "role": "review",
+      "depends_on": [
+        "integration",
+        "evidence"
+      ],
+      "max_attempts": 2
+    },
+    {
+      "id": "handoff",
+      "role": "release",
+      "depends_on": [
+        "examination",
+        "integration",
+        "acceptance",
+        "evidence"
+      ],
+      "max_attempts": 2
+    }
+  ]
+}

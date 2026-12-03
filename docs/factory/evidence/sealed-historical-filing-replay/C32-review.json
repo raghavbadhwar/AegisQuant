@@ -1,0 +1,15 @@
+{
+  "ticket": "C32-sealed-historical-filing-replay",
+  "review_status": "approved",
+  "application_commit": "38163b8597ff8a4235b4af9def750d5c9f0ec1a4",
+  "suite_sha256": "672dd3f7161f9d2fa5cb165795e039e5f34a1b62606314a11a99d19a2aef8896",
+  "ledger_sha256": "f7d0a5faa7006c6d30f704ed7af43827e9573beca51aca6f35c5014f4de67e5d",
+  "replay_sha256": "6c43b67bca2a0933b4e78b1c85ea993094816142850c036b1abbd54e9e85c4bd",
+  "isolation_runner_sha256": "99c2a9860cf084bd9d2d8b9115309b8b687d39f1f62ceca5e840ff33dd5c9738",
+  "independent_original_and_relocated_output_sha256": "d6c83718bd8ff29d312610c8f48857e67f9520004053a24849acf7051b25ced4",
+  "cases": 4,
+  "raw_source_cells_independently_verified": 22,
+  "prior_cutoff_cases_with_no_sources": 4,
+  "network_socket_instantiation_denied": true,
+  "approved_points_after_exact_release": 5
+}

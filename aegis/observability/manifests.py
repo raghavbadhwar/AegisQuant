@@ -55,14 +55,18 @@ def local_build_fingerprint(root: Path) -> tuple[str, str, str]:
         root / "skills",
     ]
     files: list[Path] = [root / "pyproject.toml", root / "uv.lock"]
+    terminal = root / "apps/terminal"
+    terminal_generated = {"node_modules", "dist", "test-results", "playwright-report"}
     for directory in roots:
-        if directory.exists():
+        for folder, subdirectories, names in directory.walk():
+            excluded = terminal_generated if folder == terminal else set()
+            subdirectories[:] = [
+                name for name in subdirectories if name != "__pycache__" and name not in excluded
+            ]
             files.extend(
                 path
-                for path in directory.rglob("*")
-                if path.is_file()
-                and "__pycache__" not in path.parts
-                and path.suffix not in {".pyc", ".pyo"}
+                for name in names
+                if (path := folder / name).is_file() and path.suffix not in {".pyc", ".pyo"}
             )
     for path in sorted(files, key=lambda item: item.relative_to(root).as_posix()):
         relative = path.relative_to(root).as_posix().encode()

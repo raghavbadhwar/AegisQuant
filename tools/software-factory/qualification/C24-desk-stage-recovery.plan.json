@@ -1,0 +1,74 @@
+{
+  "ticket": "C24-desk-stage-recovery",
+  "base": "23903f818e4c5321206e4c5228f1e39324e0856c",
+  "contract": "desk-stage-recovery.md",
+  "sources": "desk-stage-recovery.sources.json",
+  "public_question": "Which stage results and input dependencies support safe recovery in the reviewed research harnesses?",
+  "reads": [],
+  "tasks": [
+    {
+      "id": "evidence",
+      "role": "research",
+      "depends_on": [],
+      "max_attempts": 2,
+      "reuse_source_ids": [
+        "vibe-stage-resume",
+        "tradingagents-restore"
+      ],
+      "reuse_reason": "Reuse the pinned recovery references inspected in the research harness comparison."
+    },
+    {
+      "id": "implementation",
+      "role": "build",
+      "depends_on": [],
+      "max_attempts": 2,
+      "owns": [
+        "aegis/harness/model_desk.py",
+        "aegis/harness/desk_checkpoint.py",
+        "aegis/harness/desk_provider.py",
+        "apps/model_desk.py"
+      ],
+      "goal": "Implement the acceptance contract."
+    },
+    {
+      "id": "acceptance",
+      "role": "test",
+      "depends_on": [],
+      "max_attempts": 2,
+      "owns": [
+        "tests/acceptance/test_desk_stage_recovery.py"
+      ],
+      "goal": "Independently exercise the acceptance contract."
+    },
+    {
+      "id": "integration",
+      "role": "integrate",
+      "depends_on": [
+        "evidence",
+        "implementation",
+        "acceptance"
+      ],
+      "max_attempts": 2
+    },
+    {
+      "id": "examination",
+      "role": "review",
+      "depends_on": [
+        "integration",
+        "evidence"
+      ],
+      "max_attempts": 2
+    },
+    {
+      "id": "handoff",
+      "role": "release",
+      "depends_on": [
+        "examination",
+        "integration",
+        "acceptance",
+        "evidence"
+      ],
+      "max_attempts": 2
+    }
+  ]
+}

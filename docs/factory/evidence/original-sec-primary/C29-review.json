@@ -1,0 +1,18 @@
+{
+  "ticket": "C29-original-sec-primary",
+  "base_commit": "c87e877c7425945c73764dd38ed2d6b539e9b85f",
+  "decision": "approve",
+  "candidate_sha256": "434317b6c18b3a0abd4a13d5795903ff777c97285a46f21cdf87ecc57ac78680",
+  "patch_sha256": "82f659e62abc8a58bd4e06c9df4c63b69d13fa703833ed82cb5e87170eb6155e",
+  "acceptance_sha256": "911a3c89672a40ea5dd0f1523e061a4fb51de9530cf4285f2c0af23ef1551bef",
+  "rejected_patch_sha256": "ccb381dec0f69403b4e7eaaef2bd1a7c5dfe7ee1d0cc71915326708bf67ec8b7",
+  "rejected_acceptance_sha256": "6c2f69fd74f0624d580c187e19d93f33e3e81b45d7b899f9bb33eb773ffb136e",
+  "review_checks_passed": 22,
+  "sealed_acceptance_cases": 13,
+  "real_issuers_verified": 3,
+  "real_filings_verified": 6,
+  "reviewed_awards_once_exact_release_passes": {
+    "evidence_and_reproducibility_first_row": 5,
+    "real_world_data_first_row": 5
+  }
+}

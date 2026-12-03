@@ -1,0 +1,110 @@
+[
+  {
+    "accession": "0000018230-24-000045",
+    "issuer_cik": "18230",
+    "period_end": "2024-06-30",
+    "period_start": "2024-06-30"
+  },
+  {
+    "accession": "0000018230-25-000040",
+    "issuer_cik": "18230",
+    "period_end": "2025-06-30",
+    "period_start": "2025-06-30"
+  },
+  {
+    "accession": "0000021344-24-000009",
+    "issuer_cik": "21344",
+    "period_end": "2023-12-31",
+    "period_start": "2023-01-01"
+  },
+  {
+    "accession": "0000021344-24-000009",
+    "issuer_cik": "21344",
+    "period_end": "2023-12-31",
+    "period_start": "2023-12-31"
+  },
+  {
+    "accession": "0000021344-25-000011",
+    "issuer_cik": "21344",
+    "period_end": "2024-12-31",
+    "period_start": "2024-01-01"
+  },
+  {
+    "accession": "0000021344-25-000011",
+    "issuer_cik": "21344",
+    "period_end": "2024-12-31",
+    "period_start": "2024-12-31"
+  },
+  {
+    "accession": "0000320193-24-000081",
+    "issuer_cik": "320193",
+    "period_end": "2024-06-29",
+    "period_start": "2024-03-31"
+  },
+  {
+    "accession": "0000320193-24-000081",
+    "issuer_cik": "320193",
+    "period_end": "2024-06-29",
+    "period_start": "2024-06-29"
+  },
+  {
+    "accession": "0000320193-25-000073",
+    "issuer_cik": "320193",
+    "period_end": "2025-06-28",
+    "period_start": "2025-03-30"
+  },
+  {
+    "accession": "0000320193-25-000073",
+    "issuer_cik": "320193",
+    "period_end": "2025-06-28",
+    "period_start": "2025-06-28"
+  },
+  {
+    "accession": "0001999371-25-017415",
+    "issuer_cik": "883107",
+    "period_end": "2025-09-30",
+    "period_start": "2025-07-01"
+  },
+  {
+    "accession": "0001999371-25-017415",
+    "issuer_cik": "883107",
+    "period_end": "2025-09-30",
+    "period_start": "2025-09-30"
+  },
+  {
+    "accession": "0001999371-26-025094",
+    "issuer_cik": "883107",
+    "period_end": "2025-09-30",
+    "period_start": "2025-07-01"
+  },
+  {
+    "accession": "0001999371-26-025094",
+    "issuer_cik": "883107",
+    "period_end": "2025-09-30",
+    "period_start": "2025-09-30"
+  },
+  {
+    "accession": "0001628280-24-002390",
+    "issuer_cik": "1318605",
+    "period_end": "2023-12-31",
+    "period_start": "2023-01-01"
+  },
+  {
+    "accession": "0001628280-24-002390",
+    "issuer_cik": "1318605",
+    "period_end": "2023-12-31",
+    "period_start": "2023-12-31"
+  },
+  {
+    "accession": "0001628280-25-003063",
+    "issuer_cik": "1318605",
+    "period_end": "2024-12-31",
+    "period_start": "2024-01-01"
+  },
+  {
+    "accession": "0001628280-25-003063",
+    "issuer_cik": "1318605",
+    "period_end": "2024-12-31",
+    "period_start": "2024-12-31"
+  }
+]

@@ -1,0 +1,20 @@
+[
+  {
+    "id": "cbo-publication",
+    "url": "https://www.cbo.gov/data/budget-economic-data",
+    "text": "The Congressional Budget Office identifies its GitHub repository as its machine-readable publication channel for budget and economic data.",
+    "checked": "2026-12-03"
+  },
+  {
+    "id": "cbo-data-release",
+    "url": "https://github.com/US-CBO/cbo-data/blob/c22d416f24055a05cbdf0b49dde4b99f66be66e2/CHANGE_LOG.md",
+    "text": "Version 0.1.0 is dated 2026-05-27. The repository's initial commit 4b38d1b60ed63dc937d62613dd442278690a2ca1 includes the exact quarterly CSV blobs selected for this ticket.",
+    "checked": "2026-12-03"
+  },
+  {
+    "id": "cbo-data-license",
+    "url": "https://github.com/US-CBO/cbo-data/blob/4b38d1b60ed63dc937d62613dd442278690a2ca1/LICENSE.md",
+    "text": "The materials are in the public domain within the United States. The United States Government waives any other intellectual property rights in these materials worldwide.",
+    "checked": "2026-12-03"
+  }
+]

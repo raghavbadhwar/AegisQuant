@@ -1,0 +1,21 @@
+{
+  "question": "How did Caterpillar's consolidated operating profit change year over year for the three months ended June 30, 2025?",
+  "as_of": "2025-08-07T00:00:00Z",
+  "dataset_kind": "user_provided",
+  "evidence": [
+    {
+      "source_id": "cat-10q-q2-consolidated-operating-profit",
+      "available_at": "2025-08-07T00:00:00Z",
+      "text": "Caterpillar's consolidated operating profit for Q2 2025 fell USD 622 million, or 18 percent, from USD 3.482 billion to USD 2.860 billion.",
+      "content_hash": "35d3cbb35b54c996f374c683c7dc3d335aff52da2b08a1738f61771cb8a6d01f",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/18230/000001823025000040/cat-20250630.htm"
+    },
+    {
+      "source_id": "cat-10q-h1-consolidated-operating-profit",
+      "available_at": "2025-08-07T00:00:00Z",
+      "text": "Caterpillar's consolidated operating profit for the six months ended June 30, 2025 fell USD 1.562 billion, or 22 percent, from USD 7.001 billion to USD 5.439 billion.",
+      "content_hash": "1b8a3b0305b1e345f5c4b4116918b9016368ee770a0e44d648c1738d4527ee8d",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/18230/000001823025000040/cat-20250630.htm"
+    }
+  ]
+}

@@ -1,0 +1,118 @@
+"""Local exploratory relay for the synthetic TradingAgents comparator."""
+from __future__ import annotations
+
+from decimal import Decimal
+from hashlib import sha256
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from pathlib import Path
+from time import monotonic
+import json
+import os
+import sys
+
+import httpx
+
+MODEL = "nvidia/nemotron-3.5-super-vl:free"
+URL = "https://openrouter.ai/api/v1/chat/completions"
+CAP = 384
+ROOT = Path.cwd()
+catalog = json.loads((ROOT.parent / "evidence-free/openrouter.catalog-projection.json").read_bytes())
+model = next(row for row in catalog["models"] if row["id"] == MODEL)
+if not model["pricing"] or any(Decimal(price) != 0 for price in model["pricing"].values()):
+    raise SystemExit("Free catalog preflight failed.")
+
+class Relay(BaseHTTPRequestHandler):
+    number = 0
+
+    def do_POST(self):
+        if self.path != "/v1/chat/completions":
+            self.send_error(404)
+            return
+        length = int(self.headers.get("Content-Length", "0"))
+        if not 0 < length <= 64_000:
+            self.send_error(413)
+            return
+        native = self.rfile.read(length)
+        request = json.loads(native)
+        if request["model"] != MODEL or request["stream"] is not True:
+            self.send_error(400)
+            return
+        Relay.number += 1
+        call = Relay.number
+        receipt = {
+            "request_sha256": sha256(native).hexdigest(),
+            "configured_model": MODEL,
+        }
+        request.pop("stream_options", None)
+        request["stream"] = False
+        request["max_tokens"] = min(request.get("max_tokens", CAP), CAP)
+        request["provider"] = {
+            "allow_fallbacks": False,
+            "require_parameters": True,
+            "max_price": {"prompt": 0, "completion": 0, "request": 0},
+        }
+        request["usage"] = {"include": True}
+        start = monotonic()
+        try:
+            response = httpx.post(
+                URL, headers={"Authorization": "Bearer " + os.environ["openrouter_api_key1"]},
+                json=request, timeout=12, follow_redirects=False,
+            )
+            receipt["http_status"] = response.status_code
+            receipt["response_sha256"] = sha256(response.content).hexdigest()
+            response.raise_for_status()
+            raw = json.loads(response.content, parse_float=Decimal)
+            usage = raw["usage"]
+            if raw["model"] != MODEL or usage["cost"] != 0:
+                raise ValueError("Unexpected response model or cost.")
+            if usage.get("is_byok") is True or any(
+                value != 0 for value in usage.get("cost_details", {}).values()
+                if value is not None
+            ):
+                raise ValueError("Unexpected upstream billing.")
+            usage_pair = usage["prompt_tokens"], usage["completion_tokens"]
+            if any(type(item) is not int or item < 0 for item in usage_pair) or usage_pair[1] > CAP:
+                raise ValueError("Invalid output budget.")
+            choice = raw["choices"][0]
+            finish = choice["finish_reason"]
+            if finish not in {"stop", "tool_calls"}:
+                raise ValueError("Unfinished provider outcome.")
+            message = choice["message"]
+            delta = {"role": "assistant"}
+            if message.get("content") is not None:
+                delta["content"] = message["content"]
+            if message.get("tool_calls"):
+                delta["tool_calls"] = [
+                    {**item, "index": index} for index, item in enumerate(message["tool_calls"])
+                ]
+            sse = []
+            for choices, event_usage in (
+                ([{"index": 0, "delta": delta, "finish_reason": None}], None),
+                ([{"index": 0, "delta": {}, "finish_reason": finish}], None),
+                ([], {key: usage[key] for key in ("prompt_tokens", "completion_tokens", "total_tokens")}),
+            ):
+                envelope = {"id": raw["id"], "object": "chat.completion.chunk", "created": 1,
+                            "model": raw["model"], "choices": choices}
+                if event_usage is not None:
+                    envelope["usage"] = event_usage
+                sse.append("data: " + json.dumps(envelope) + "\n\n")
+            sse.append("data: [DONE]\n\n")
+            body = "".join(sse).encode()
+            receipt.update(served_model=raw["model"], prompt_tokens=usage_pair[0],
+                           completion_tokens=usage_pair[1], cost=0, finish_reason=finish)
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+        except (httpx.HTTPError, ValueError, KeyError, TypeError, IndexError, OSError) as exc:
+            receipt["failure"] = exc.__class__.__name__
+            self.send_error(502)
+        finally:
+            receipt["latency_ms"] = (monotonic() - start) * 1000
+            with (ROOT / f"provider-call-{call}.json").open("x") as handle:
+                handle.write(json.dumps(receipt, sort_keys=True) + "\n")
+
+if __name__ == "__main__":
+    server = HTTPServer(("127.0.0.1", int(sys.argv[1])), Relay)
+    server.serve_forever()

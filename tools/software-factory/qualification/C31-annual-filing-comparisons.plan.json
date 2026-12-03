@@ -1,0 +1,73 @@
+{
+  "ticket": "C31-annual-filing-comparisons",
+  "base": "77e00e3dfb263843f1a277e4da5d61453f804813",
+  "contract": "annual-filing-comparisons.md",
+  "sources": "sources.json",
+  "public_question": "How do SEC Inline XBRL annual periods differ from fiscal quarters?",
+  "reads": [],
+  "tasks": [
+    {
+      "id": "evidence",
+      "role": "research",
+      "depends_on": [],
+      "max_attempts": 2,
+      "reuse_source_ids": [
+        "sec-filing-hours"
+      ],
+      "reuse_reason": "Reuse the independently checked SEC availability reference and keep the existing point-in-time contract."
+    },
+    {
+      "id": "implementation",
+      "role": "build",
+      "depends_on": [],
+      "max_attempts": 2,
+      "owns": [
+        "aegis/pit_data/filing_change.py",
+        "aegis/pit_data/filing_review.py",
+        "aegis/harness/desk_source_receipt.py",
+        "aegis/harness/desk_evidence.py"
+      ],
+      "goal": "Implement the acceptance contract."
+    },
+    {
+      "id": "acceptance",
+      "role": "test",
+      "depends_on": [],
+      "max_attempts": 2,
+      "owns": [
+        "tests/acceptance/test_annual_filing_comparison.py"
+      ],
+      "goal": "Independently exercise the acceptance contract."
+    },
+    {
+      "id": "integration",
+      "role": "integrate",
+      "depends_on": [
+        "evidence",
+        "implementation",
+        "acceptance"
+      ],
+      "max_attempts": 2
+    },
+    {
+      "id": "examination",
+      "role": "review",
+      "depends_on": [
+        "integration",
+        "evidence"
+      ],
+      "max_attempts": 2
+    },
+    {
+      "id": "handoff",
+      "role": "release",
+      "depends_on": [
+        "examination",
+        "integration",
+        "acceptance",
+        "evidence"
+      ],
+      "max_attempts": 2
+    }
+  ]
+}

@@ -1,0 +1,80 @@
+{
+  "source": "https://openrouter.ai/api/v1/models?sort=finance-and-accounting-high-to-low",
+  "observed_date": "2026-12-03",
+  "authentication_status_http": 401,
+  "ordered_compatible_named_models": [
+    {
+      "model": "nvidia/nemotron-3.5-super-vl:free",
+      "pricing": {
+        "prompt": "0",
+        "completion": "0"
+      },
+      "supports_reasoning": true,
+      "supports_json": true,
+      "supports_max_tokens": true
+    },
+    {
+      "model": "liquid/lfm-3-1.7b:free",
+      "pricing": {
+        "prompt": "0",
+        "completion": "0"
+      },
+      "supports_reasoning": true,
+      "supports_json": true,
+      "supports_max_tokens": true
+    },
+    {
+      "model": "google/gemma-4-31b-it:free",
+      "pricing": {
+        "prompt": "0",
+        "completion": "0"
+      },
+      "supports_reasoning": true,
+      "supports_json": true,
+      "supports_max_tokens": true
+    },
+    {
+      "model": "google/gemma-4-26b-a4b-it:free",
+      "pricing": {
+        "prompt": "0",
+        "completion": "0"
+      },
+      "supports_reasoning": true,
+      "supports_json": true,
+      "supports_max_tokens": true
+    },
+    {
+      "model": "baidu/ernie-5.5-flash-preview:free",
+      "pricing": {
+        "prompt": "0",
+        "completion": "0"
+      },
+      "supports_reasoning": true,
+      "supports_json": true,
+      "supports_max_tokens": true
+    },
+    {
+      "model": "particle-ai/particle-1:free",
+      "pricing": {
+        "prompt": "0",
+        "completion": "0"
+      },
+      "supports_reasoning": true,
+      "supports_json": true,
+      "supports_max_tokens": true
+    },
+    {
+      "model": "recursive/flint-v1.1:free",
+      "pricing": {
+        "prompt": "0",
+        "completion": "0"
+      },
+      "supports_reasoning": true,
+      "supports_json": true,
+      "supports_max_tokens": true
+    }
+  ],
+  "initial_reasoning_candidate": "nvidia/nemotron-3.5-super-vl:free",
+  "initial_decision_candidate": "google/gemma-4-31b-it:free",
+  "has_live_benchmark": false
+}

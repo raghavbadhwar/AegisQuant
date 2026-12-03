@@ -1,0 +1,1 @@
+{"configured_model": "nvidia/nemotron-3.5-super-vl:free", "failure": "ValueError", "http_status": 200, "latency_ms": 6031.313630999989, "request_sha256": "115da87b732193e9b91ce6806b65330f92835be518c1db2a38d96475df64d16b", "response_sha256": "b372c14c43e264617ece64d544ada4cada5601bcb423ccfaa172adcf91766792"}

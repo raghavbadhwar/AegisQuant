@@ -1,0 +1,26 @@
+[
+  {
+    "case_id": "reported-inventory",
+    "packet": {
+      "question": "What was the quarter-end inventory?",
+      "as_of": "2025-05-12T15:00:00Z",
+      "dataset_kind": "synthetic",
+      "evidence": [
+        {
+          "source_id": "inv-financials",
+          "available_at": "2025-05-11T15:00:00Z",
+          "text": "Quarter-end inventory was $124 million.",
+          "content_hash": "8aa09964a5a38663f3faf972d166ad12ce6091bb12d0a617f5e0c7d227342bf5",
+          "source_url": null
+        },
+        {
+          "source_id": "inv-note",
+          "available_at": "2025-05-11T15:00:00Z",
+          "text": "The warranty provision is reviewed quarterly.",
+          "content_hash": "94f7ff37af6ab0a1e74c93d8548dec7f8a645be76465dfb3e0dfbc141a613425",
+          "source_url": null
+        }
+      ]
+    }
+  }
+]

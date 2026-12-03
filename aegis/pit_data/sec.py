@@ -16,13 +16,22 @@ from urllib.parse import quote
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from aegis.contracts import FetchedDocument, RawDocumentReceipt
+from aegis.contracts import FetchedDocument, RawDocumentReceipt, canonical_sha256
 from aegis.sources.raw_store import RawStore
+
+from .sec_original import (
+    MAX_SUBMISSION_BYTES,
+    ORIGINAL_PRIMARY_VERSION,
+    extract_primary,
+    primary_url,
+    submission_url,
+)
 
 _SEC_DATA_HOST = "https://data.sec.gov"
 _SEC_ARCHIVES_HOST = "https://www.sec.gov"
 _ACCESSION = re.compile(r"^\d{10}-\d{2}-\d{6}$")
 _SUBMISSION_FILE = re.compile(r"^[A-Za-z0-9_.-]+\.json$")
+_COMPLETE_SUBMISSION = re.compile(r"/[0-9]{10}-[0-9]{2}-[0-9]{6}\.txt$")
 
 
 def _date_only_available_at(value: str) -> datetime:
@@ -57,6 +66,7 @@ class SecFiling(BaseModel):
     primary_document: str = Field(min_length=1)
     period_end: datetime | None = None
     filed_at: datetime
+    accepted_at: datetime | None = None
     available_at: datetime
 
     @field_validator("accession_number")
@@ -72,6 +82,10 @@ class SecFiling(BaseModel):
             raise ValueError("SEC filing timestamps must be timezone-aware")
         if self.available_at < self.filed_at:
             raise ValueError("SEC availability cannot precede filing time")
+        if self.accepted_at is not None and (
+            self.accepted_at.utcoffset() is None or self.accepted_at > self.available_at
+        ):
+            raise ValueError("SEC acceptance time must be timezone-aware and publicly available")
         return self
 
 
@@ -150,52 +164,78 @@ class SecPITClient:
             import httpx
         except ImportError as exc:
             raise SecPITError("httpx is required for SEC PIT acquisition") from exc
+        complete_submission = _COMPLETE_SUBMISSION.search(url) is not None
+        encoding = "identity" if complete_submission else "gzip, deflate"
         for attempt in range(self.max_attempts):
             elapsed = time.monotonic() - self._last_request
             if elapsed < self._minimum_interval:
                 time.sleep(self._minimum_interval - elapsed)
             try:
-                response = httpx.get(
+                with httpx.stream(
+                    "GET",
                     url,
-                    headers={"User-Agent": self.user_agent, "Accept-Encoding": "gzip, deflate"},
+                    headers={"User-Agent": self.user_agent, "Accept-Encoding": encoding},
                     timeout=30.0,
                     follow_redirects=False,
-                )
+                ) as response:
+                    if response.is_redirect:
+                        raise SecPITError("SEC redirect is forbidden by the source allowlist")
+                    status = response.status_code
+                    if status == 200:
+                        if complete_submission:
+                            if response.headers.get("content-encoding", "identity") != "identity":
+                                raise SecPITError(
+                                    "SEC complete submission requires unencoded bytes"
+                                )
+                            body = bytearray()
+                            for chunk in response.iter_raw(chunk_size=64 * 1024):
+                                if len(body) + len(chunk) > MAX_SUBMISSION_BYTES:
+                                    raise SecPITError(
+                                        "SEC complete submission exceeds ingestion limit"
+                                    )
+                                body.extend(chunk)
+                            return bytes(body)
+                        content = response.read()
+                        maximum_bytes = (
+                            1_000_000_000 if media_type == "application/zip" else 25_000_000
+                        )
+                        if len(content) > maximum_bytes:
+                            raise SecPITError("SEC response exceeds ingestion limit")
+                        return content
             except httpx.HTTPError as exc:
                 if attempt + 1 == self.max_attempts:
                     raise SecPITError("SEC network request failed after retries") from exc
                 time.sleep(0.5 * (2**attempt))
                 continue
-            self._last_request = time.monotonic()
-            if response.is_redirect:
-                raise SecPITError("SEC redirect is forbidden by the source allowlist")
-            if response.status_code == 200:
-                maximum_bytes = 1_000_000_000 if media_type == "application/zip" else 25_000_000
-                if len(response.content) > maximum_bytes:
-                    raise SecPITError("SEC response exceeds ingestion limit")
-                return response.content
-            if (
-                response.status_code not in {429, 500, 502, 503, 504}
-                or attempt + 1 == self.max_attempts
-            ):
-                raise SecPITError(f"SEC request failed with status {response.status_code}")
+            finally:
+                self._last_request = time.monotonic()
+            if status not in {429, 500, 502, 503, 504} or attempt + 1 == self.max_attempts:
+                raise SecPITError(f"SEC request failed with status {status}")
             time.sleep(0.5 * (2**attempt))
         raise AssertionError("unreachable SEC retry state")
 
     def _commit(
-        self, *, source_id: str, request_id: str, url: str, body: bytes, media_type: str
+        self,
+        *,
+        source_id: str,
+        request_id: str,
+        url: str,
+        body: bytes,
+        media_type: str,
+        connector: str = "sec-pit-v1",
+        fetched_at: datetime | None = None,
     ) -> RawDocumentReceipt:
         return self.raw_store.commit(
             FetchedDocument(
                 source_id=source_id,
                 request_id=request_id,
                 url=url,
-                connector="sec-pit-v1",
-                connector_version="sec-pit-v1",
+                connector=connector,
+                connector_version=connector,
                 status_code=200,
                 headers={"content-type": media_type},
                 body=body,
-                fetched_at=datetime.now(UTC),
+                fetched_at=fetched_at if fetched_at is not None else datetime.now(UTC),
                 media_type=media_type,
             )
         )
@@ -250,6 +290,12 @@ class SecPITClient:
                         continue
                     filed = datetime.fromisoformat(recent["filingDate"][index]).replace(tzinfo=UTC)
                     report = recent["reportDate"][index]
+                    acceptance_dates = recent.get("acceptanceDateTime")
+                    accepted_value = acceptance_dates[index] if acceptance_dates else None
+                    accepted = datetime.fromisoformat(accepted_value) if accepted_value else None
+                    if accepted is not None and accepted.utcoffset() is None:
+                        accepted = None
+                    available = _date_only_available_at(recent["filingDate"][index])
                     result.append(
                         SecFiling(
                             cik=normalized,
@@ -261,7 +307,8 @@ class SecPITClient:
                             if report
                             else None,
                             filed_at=filed,
-                            available_at=_date_only_available_at(recent["filingDate"][index]),
+                            accepted_at=accepted,
+                            available_at=max(available, accepted) if accepted else available,
                         )
                     )
             except (KeyError, IndexError, TypeError, ValueError) as exc:
@@ -369,3 +416,43 @@ class SecPITClient:
             body=body,
             media_type="text/html",
         )
+
+    def filing_original_primary(
+        self, filing: SecFiling
+    ) -> tuple[RawDocumentReceipt, dict[str, str | int]]:
+        accession = filing.accession_number
+        url = submission_url(filing.cik, accession)
+        body = self._fetch(url, "text/plain")
+        if not 0 < len(body) <= MAX_SUBMISSION_BYTES:
+            raise SecPITError("SEC complete submission falls outside the ingestion limit")
+        raw = self._commit(
+            source_id="sec-edgar",
+            request_id=f"submission-{accession}",
+            url=url,
+            body=body,
+            media_type="text/plain",
+        )
+        primary = extract_primary(
+            body,
+            accession=accession,
+            form=filing.form,
+            document=filing.primary_document,
+            accepted_at=filing.accepted_at,
+            filed_at=filing.filed_at,
+        )
+        derived = self._commit(
+            source_id="sec-edgar",
+            request_id=f"filing-original-{accession}",
+            url=primary_url(filing.cik, accession, filing.primary_document),
+            body=primary.body,
+            media_type="text/html",
+            connector=ORIGINAL_PRIMARY_VERSION,
+            fetched_at=raw.fetched_at,
+        )
+        return derived, {
+            "original_submission_sha256": raw.content_hash,
+            "original_submission_receipt_sha256": canonical_sha256(raw),
+            "original_primary_receipt_sha256": canonical_sha256(derived),
+            "original_primary_start": primary.start,
+            "original_primary_end": primary.end,
+        }

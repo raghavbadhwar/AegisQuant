@@ -1,0 +1,74 @@
+{
+  "ticket": "C35-current-trade-receivables-notes",
+  "base": "dc5312d2535c70eed4925ef309cf5e1870130eb2",
+  "contract": "trade-receivables-notes.md",
+  "sources": "sources.json",
+  "public_question": "Which issuer-disclosed scopes can identify comparable current trade receivables?",
+  "reads": [],
+  "tasks": [
+    {
+      "id": "evidence",
+      "role": "research",
+      "depends_on": [],
+      "max_attempts": 2,
+      "reuse_source_ids": [
+        "sec-filing-hours"
+      ],
+      "reuse_reason": "Reuse original acquisition cutoff reference. C34 independently audited the scoped financial disclosures."
+    },
+    {
+      "id": "implementation",
+      "role": "build",
+      "depends_on": [],
+      "max_attempts": 2,
+      "owns": [
+        "aegis/pit_data/filing_review.py",
+        "aegis/pit_data/filing_change.py",
+        "aegis/harness/research_writer.py",
+        "aegis/harness/desk_evidence.py",
+        "aegis/harness/desk_source_receipt.py"
+      ],
+      "goal": "Implement the acceptance contract."
+    },
+    {
+      "id": "acceptance",
+      "role": "test",
+      "depends_on": [],
+      "max_attempts": 2,
+      "owns": [
+        "tests/acceptance/test_trade_receivables_note.py"
+      ],
+      "goal": "Independently exercise the acceptance contract."
+    },
+    {
+      "id": "integration",
+      "role": "integrate",
+      "depends_on": [
+        "evidence",
+        "implementation",
+        "acceptance"
+      ],
+      "max_attempts": 2
+    },
+    {
+      "id": "examination",
+      "role": "review",
+      "depends_on": [
+        "integration",
+        "evidence"
+      ],
+      "max_attempts": 2
+    },
+    {
+      "id": "handoff",
+      "role": "release",
+      "depends_on": [
+        "examination",
+        "integration",
+        "acceptance",
+        "evidence"
+      ],
+      "max_attempts": 2
+    }
+  ]
+}

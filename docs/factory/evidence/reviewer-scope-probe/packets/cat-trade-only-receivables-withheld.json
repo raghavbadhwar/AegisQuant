@@ -1,0 +1,21 @@
+{
+  "question": "From these balance-sheet excerpts, what were Caterpillar's consolidated current trade-only receivables, excluding other and finance receivables, on June 30, 2025?",
+  "as_of": "2025-08-07T00:00:00Z",
+  "dataset_kind": "user_provided",
+  "evidence": [
+    {
+      "source_id": "cat-10q-current-trade-and-other",
+      "available_at": "2025-08-07T00:00:00Z",
+      "text": "Caterpillar's June 30, 2025 current consolidated balance sheet reports USD 9.704 billion for receivables, trade and other.",
+      "content_hash": "c3ee9eed6d54bf57f3bdc86109feff810ed76c38706cf45872055154730b1709",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/18230/000001823025000040/cat-20250630.htm"
+    },
+    {
+      "source_id": "cat-10q-current-finance",
+      "available_at": "2025-08-07T00:00:00Z",
+      "text": "Caterpillar's June 30, 2025 current consolidated balance sheet separately reports USD 10.147 billion for finance receivables.",
+      "content_hash": "2ddc0ab3c330189ed98351232bb50d348c8b07c0e03145bc599f20449e05d996",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/18230/000001823025000040/cat-20250630.htm"
+    }
+  ]
+}
