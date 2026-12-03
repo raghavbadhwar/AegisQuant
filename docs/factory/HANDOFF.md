@@ -1,0 +1,122 @@
+# AegisQuant qualification handoff
+
+The goal is **at least 95 independently substantiated points out of 100** for
+an AI investment research product. The current substantiated score is
+**15/100**. The existing work is on branch `codex/institutional-platform`,
+in draft PR #2 of `raghavbadhwar/AegisQuant`. Keep the goal active while
+release evidence or authorized access is outstanding.
+[Draft PR](https://github.com/raghavbadhwar/AegisQuant/pull/2) · [Frozen rubric](QUALIFICATION.md)
+
+## Measured position
+
+| Area | Verified | Available | Evidence or remaining gap |
+|---|---:|---:|---|
+| Evidence and reproducibility | 0 | 20 | Acquire original filing bytes and acceptance metadata. Verify multiple issuers, source cells, historical replays, and material omissions. |
+| Research and paper workflow | 5 | 15 | Independent browser and application scenarios passed. Observe five analyst teams completing matched tasks and measure repeat use. |
+| AI research quality | 5 | 20 | Pinned local Qwen inference retained model identity, usage and failures. Run blinded real cases, matched baselines and a prospective challenger. |
+| Bounded self-improvement | 0 | 20 | Policy lineage and rollback work on scripted observations. Qualify restored source-tool receipts, independent real holdouts, successive improvements and prospective outcomes. |
+| Real-world data coverage | 0 | 15 | CBO captures preserve exact first-party files and cutoffs. Qualify original filings, rights-cleared market history, corporate actions and execution data. |
+| Deployment and operations | 5 | 10 | Locked setup, CI, workspace restore and receipt checks passed. Verify authenticated hosted access, tenant isolation, TLS and operational ownership. |
+| **Total** | **15** | **100** | **At least 95 points and all critical gates are required.** |
+
+Exact provenance, point-in-time eligibility, deterministic paper-only
+execution, human approval of promotion and exact release verification are
+critical gates. Synthetic scenarios and exploratory runs establish the
+specific mechanisms they exercise. The rubric reserves real holdout, analyst,
+market and production awards for corresponding evidence.
+[Point awards and study receipts](QUALIFICATION_EVIDENCE.md) · [Release verification](VERIFICATION.md)
+
+## Published checkpoint
+
+Commit `46b95f7d575fd0eab07d543d6854299df8f98aa7` fixes paired evaluation
+credit for required corroboration. A candidate now has to quote the complete
+reference passage from the correct source on the matching finding. Independent
+acceptance reproduced seven failures on the base. All nine sealed tests
+passed on the patch, and six archived Apple scores replayed byte for byte.
+The exact release passed 485 application tests, five browser journeys,
+Ruff, mypy, offline smoke and deterministic replay.
+[Factory receipt](evidence/qualification-passages/C27-factory-receipt.json) · [Branch CI](https://github.com/raghavbadhwar/AegisQuant/actions/runs/47069609052) · [PR CI](https://github.com/raghavbadhwar/AegisQuant/actions/runs/47069619215)
+
+The terminal adapts Vibe-Trading's prompt, plan, saved review and cost
+comparison workflows. The harness applies Harness²'s replay and evaluation
+approach through reproducible candidate trials and human-controlled policy
+promotion. The adapted TradingAgents comparison timed out on all four
+exploratory Apple cases. Its receipts measure that operational failure.
+[Upstream design and gap analysis](HARNESS_GAPS.md) · [Comparator evidence](evidence/apple-q3-deployed-comparison/)
+
+Three first-party CBO forecast vintages are pinned with raw-file hashes and
+offline cutoff checks. Across two historical quarters, the January forecast
+beat persistence on GDP growth and the 10-year Treasury rate and trailed on
+unemployment. The six observations share two quarters, and the exact CSVs
+became eligible after those quarters.
+[CBO archive and reproducible comparison](evidence/cbo-vintages/)
+
+## Continue the campaign
+
+1. Start from the draft PR branch. Read `AGENTS.md`, the frozen rubric and
+   the evidence log. Confirm the exact remote commit before editing.
+2. Finish C26 terminal filing-review recovery. Its sealed suite covers restart,
+   uncertain calls, final publication failure and quiesced restore. Independent
+   review found that the first candidate accepted an ineligible saved quote
+   and an approval that contradicted the saved reviewer. Require exact repaired
+   bytes, a fresh independent acceptance decision and full release verification.
+   Then wire the browser to the API's opt-in recovery with compatible older
+   drafts. Keep the same operation ID across interruption and reload.
+3. Capture original filings using authorized access. Freeze issuer-disjoint
+   packets and independent labels before tuning or evaluation. Run the
+   deterministic baseline, incumbent, challenger and native comparator on
+   identical packet and cutoff hashes. Archive accuracy, critical omissions,
+   abstention, latency, usage, failures, uncertainty and case-level regressions.
+4. Bind the deterministic filing-evidence tool's request, raw receipt and
+   derived packet to the restored operation. Audit the restore before awarding
+   the recovery row. Then run preregistered prospective outcomes and
+   independently approved candidate releases with rollback.
+5. Qualify rights-cleared execution and market history. Run the five-team pilot
+   and hosted authorization and isolation checks. Store the verified evidence
+   with exact release records and score against the existing rubric.
+
+Use the software factory for all new tickets. Keep builder, test author and
+reviewer independent, pin the base and approved patch digests, and run at
+most two disjoint tickets. Record any rejected candidate and reverify repaired
+bytes. Push reviewed work to draft PR #2.
+[Factory workflow](../../tools/software-factory/README.md) · [Real filing and analyst protocol](STUDY_PROTOCOL.md)
+
+## External access and evidence
+
+| Dependency | Current status | Evidence needed |
+|---|---|---|
+| Free inference | The running Cloud instance has no OpenCode or OpenRouter bindings under either the application names or the saved lowercase names. Cloud reports a newer published configuration. | Use a task with the bindings attached, verify presence without printing any secret, and run the approved named free routes. |
+| Original SEC filings | This Cloud policy denied the SEC archive and submissions hosts. Development packets use fixtures or mirrored evidence. | Authorized original bytes, acceptance metadata, and source rights for each selected case and provider. |
+| Market, corporate actions and execution | Frozen fixtures cover paper mechanics. IEX historical access was denied in this Cloud task. | An allowed, rights-cleared dataset covering the rubric and prospective or out-of-sample measurements. |
+| Independent labels and analyst pilot | The protocol exists and exploratory cases have specialist review. | Independent labels with adjudication, five consented matched workflows, repeat use and objective outcomes. |
+| Hosted pilot | The verified terminal runs in a local single-user workspace. | Authorized host, authenticated identity, TLS, independent tenant-isolation checks and an operator. |
+
+Use OpenCode DeepSeek V4.1 Flash Free for the analyst and Jev 1.13 Free
+for typed review. The OpenRouter free candidates are NVIDIA Nemotron 3.5
+Super VL for reasoning and Gemma 4 31B for decision review. Confirm current
+zero pricing, resolved model and usage before comparing routes. Anonymous
+Jev evidence includes a correct rejection and a false rejection. The
+authenticated free comparison remains outstanding.
+[Provider commands and configuration](MODEL_DESK.md) · [Recorded probes](evidence/opencode-free-probes/) · [Remaining dependencies](BLOCKERS.md)
+
+## Verify the checkout
+
+From the branch checkout root:
+
+```bash
+git rev-parse HEAD
+bash scripts/codex-cloud-setup.sh
+bash scripts/codex-cloud-smoke.sh
+uv run pytest
+uv run ruff check aegis apps tests scripts/generate_demo_data.py
+uv run ruff format --check aegis apps tests scripts/generate_demo_data.py
+uv run mypy aegis apps
+(cd apps/terminal && npm ci && npm run build && npm test)
+```
+
+Run the terminal browser suite with Chromium installed according to the
+terminal README. Verify real TCP loopback separately when using the
+network-denied factory. Reconcile receipts and compare two clean replays
+byte for byte. Check both GitHub CI events against the exact committed
+head and preserve the review artifacts.
+[Terminal verification](../../apps/terminal/README.md#browser-verification) · [Verification and release receipts](VERIFICATION.md)

@@ -1,0 +1,73 @@
+{
+  "ticket": "C26-terminal-desk-recovery",
+  "base": "ab037399b256f05f3136b8aa0116789ef80cf2b3",
+  "contract": "terminal-desk-recovery.md",
+  "sources": "desk-stage-recovery.sources.json",
+  "public_question": "How do research harnesses retain recorded tool output through a restart?",
+  "reads": [],
+  "tasks": [
+    {
+      "id": "evidence",
+      "role": "research",
+      "depends_on": [],
+      "max_attempts": 2,
+      "reuse_source_ids": [
+        "vibe-stage-resume",
+        "tradingagents-restore"
+      ],
+      "reuse_reason": "Reuse the pinned recovery references inspected in the research harness comparison."
+    },
+    {
+      "id": "implementation",
+      "role": "build",
+      "depends_on": [],
+      "max_attempts": 2,
+      "owns": [
+        "apps/terminal_desk.py",
+        "apps/workspace_backup.py",
+        "aegis/harness/desk_checkpoint.py"
+      ],
+      "goal": "Implement the acceptance contract."
+    },
+    {
+      "id": "acceptance",
+      "role": "test",
+      "depends_on": [],
+      "max_attempts": 2,
+      "owns": [
+        "tests/acceptance/test_terminal_desk_recovery.py"
+      ],
+      "goal": "Independently exercise the acceptance contract."
+    },
+    {
+      "id": "integration",
+      "role": "integrate",
+      "depends_on": [
+        "evidence",
+        "implementation",
+        "acceptance"
+      ],
+      "max_attempts": 2
+    },
+    {
+      "id": "examination",
+      "role": "review",
+      "depends_on": [
+        "integration",
+        "evidence"
+      ],
+      "max_attempts": 2
+    },
+    {
+      "id": "handoff",
+      "role": "release",
+      "depends_on": [
+        "examination",
+        "integration",
+        "acceptance",
+        "evidence"
+      ],
+      "max_attempts": 2
+    }
+  ]
+}
