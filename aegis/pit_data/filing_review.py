@@ -279,7 +279,7 @@ def _filing_cells(
     accepted_at = artifact.accepted_at
     accession = artifact.accession
     form = artifact.form
-    if filed_at is None or accepted_at is None or accepted_at < filed_at:
+    if filed_at is None or accepted_at is None:
         raise _UnsupportedFiling("verified_acceptance_time_unavailable")
     if (
         artifact.period_end is None

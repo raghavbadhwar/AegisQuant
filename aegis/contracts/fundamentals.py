@@ -94,8 +94,9 @@ class FilingFact(ContractModel):
 
     @model_validator(mode="after")
     def timestamps_are_causal(self) -> FilingFact:
-        if self.filed_at > self.accepted_at or self.accepted_at > self.available_at:
-            raise ValueError("filing timestamps must be filed <= accepted <= available")
+        # EDGAR can assign a later business date to an already accepted filing.
+        if self.available_at < max(self.filed_at, self.accepted_at):
+            raise ValueError("filing availability cannot precede filing or acceptance")
         if self.period_start is not None and self.period_start > self.period_end:
             raise ValueError("filing period start cannot follow period end")
         if (self.revision == 0) != (self.supersedes_fact_id is None):
