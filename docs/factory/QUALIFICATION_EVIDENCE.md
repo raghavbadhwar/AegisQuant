@@ -93,3 +93,25 @@ The factory reviewed and independently tested both patches on base
 
 Two socket-based integration tests passed in the separate real-loopback lane. This keeps
 the factory's isolated verifier network-denied while still exercising actual transport.
+
+### Compact selection prototype
+
+The next experiment used short numbered evidence excerpts. The model selected aliases
+and the application expanded them to exact original quotes and source IDs. A separate
+reviewer still checked accepted findings. At the same 15-second per-call limit this
+prototype answered both inventory and margin correctly, abstained before the cutoff,
+and withheld the receivables claim after review. The result was **4/4** versus **1/4**
+for the original route, with zero operating failures versus three. Across seven calls it
+used 1,928 prompt tokens and 43 completion tokens. These are reused development cases.
+The prototype requires separate qualification on unseen filings before any promotion.
+[Current-period comparison](evidence/apple-q3-exploration/current.original-v-compact-15s.scores.json) · [Cutoff comparison](evidence/apple-q3-exploration/cutoff.original-v-compact-15s.scores.json)
+
+### Failure scoring correction
+
+C17 stops a failed model attempt from earning credit as a deliberate abstention.
+On the frozen scripted benchmark, observed abstentions decreased from three to one
+and precision rose from one-third to one. Correct cases, abstention recall and the
+two operational failures stayed fixed. An all-outage test now scores zero correct
+cases. C17 passed two focused checks and 369 offline application tests at its
+reviewed release. Patch SHA-256
+`8b12c8e1a70ef15ec7e0edca7088523d64e06efc86daa2976f853f8537b7c0ae`.
