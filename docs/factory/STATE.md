@@ -29,6 +29,8 @@ See [verification](VERIFICATION.md) for commands and [blocking dependencies](BLO
   backtests, and experiment receipts. The existing CLI and read-only dashboard remain available.
   The [research workspace](../../apps/terminal/README.md#research-workspace) incorporates
   Vibe-Trading's prompt-to-run interaction using AegisQuant's local engine and saved receipts.
+  Editable setup, searchable run history, and equity and drawdown inspection are available
+  in the same workbench.
 
 ## Responsibilities and checkpoints
 

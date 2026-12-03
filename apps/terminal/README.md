@@ -29,8 +29,9 @@ Authenticated multi-user access requires an identity and authorization layer.
 
 The workspace adapts the prompt, plan, run detail, and strategy comparison workflow from
 [Vibe-Trading v0.1.20](https://github.com/HKUDS/Vibe-Trading/tree/7ee39fc034287a390dc6e5da4b6095f779660f2b).
-Prepare a plan using one of the examples, then open the dossier or confirm the paper run.
-The planner interprets the supported commands deterministically and requires no model credentials.
+Choose symbols, dates, cadence, and costs in **Backtest settings**, then prepare the plan
+and confirm the paper run. **Use a prompt** opens the original workflow for a backtest or a
+dated company dossier. Both paths use the same deterministic planner and saved receipts.
 
 ```text
 Research CMPD as of 2025-07-01
@@ -44,8 +45,10 @@ monthly rebalancing. Dates must fall inside the synthetic fixture period and cov
 limits come from AegisQuant's demo fund. The optional cost suffix doubles both simulated
 commission and slippage.
 
-Runs persist in `paper-runs.sqlite` under the terminal state directory. Open a saved run
-to inspect portfolio and benchmark equity, execution timestamps, and data and code hashes.
+Runs persist in `paper-runs.sqlite` under the terminal state directory. Search saved runs
+by symbol, date, or run ID. Open one to inspect portfolio and benchmark equity and drawdown,
+execution timestamps, and data and code hashes. **Use run settings** loads the saved
+parameters into the form so you can prepare a follow-up run.
 The run's permalink restores its detail view. Export the complete receipt as JSON or the
 fill log as CSV. A comparison shows metric differences and an equity overlay when the
 frozen dataset, benchmark, decision dates, and engine settings are aligned. If the

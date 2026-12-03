@@ -8,26 +8,17 @@ async function openWorkspace(page: Page) {
   await expect(page.getByRole("heading", { name: "Research workspace", exact: true })).toBeVisible();
 }
 
-async function prepareAndRun(page: Page, prompt: string) {
-  const request = page.getByRole("textbox", { name: "Research request" });
-  await expect(request).toHaveValue(prompt);
+async function preparePlan(page: Page) {
   const planned = page.waitForResponse((response) =>
     new URL(response.url()).pathname === "/v1/workspace/plan" && response.request().method() === "POST",
   );
   await page.getByRole("button", { name: "Prepare plan" }).click();
   const planResponse = await planned;
   expect(planResponse.ok(), `Preparing the plan returned HTTP ${planResponse.status()}`).toBeTruthy();
-  const plan = await planResponse.json();
-  expect(plan).toEqual({
-    kind: "backtest",
-    spec: {
-      tickers: ["AAPL", "MSFT"],
-      start: "2024-01-01",
-      end: "2024-03-31",
-      cadence: "weekly",
-      cost_multiplier: prompt.endsWith("with doubled costs") ? 2 : 1,
-    },
-  });
+  return { plan: await planResponse.json(), submitted: planResponse.request().postDataJSON() };
+}
+
+async function executePlan(page: Page, expectedSpec: unknown) {
   await expect(page.getByRole("heading", { name: "Execution plan" })).toBeVisible();
   const execute = page.getByRole("button", { name: "Run paper backtest" });
   await expect(execute).toBeEnabled();
@@ -44,7 +35,7 @@ async function prepareAndRun(page: Page, prompt: string) {
     fills: { decision_at: string; fill: { filled_at: string } }[];
   } = await runResponse.json();
   expect(run.summary.run_id).toMatch(/^[0-9a-f]{32}$/);
-  expect(run.summary.spec).toEqual(plan.spec);
+  expect(run.summary.spec).toEqual(expectedSpec);
   expect(run.series.length).toBeGreaterThan(1);
   expect(run.series.every(({ portfolio_nav, benchmark_nav }) =>
     Number.isFinite(portfolio_nav) && Number.isFinite(benchmark_nav),
@@ -54,7 +45,24 @@ async function prepareAndRun(page: Page, prompt: string) {
     expect(Date.parse(row.fill.filled_at)).toBeGreaterThan(Date.parse(row.decision_at));
   }
   await expect(page.getByRole("heading", { name: "Run detail" })).toBeVisible();
-  return run.summary.run_id;
+  return { runId: run.summary.run_id, submitted: runResponse.request().postDataJSON() };
+}
+
+async function prepareAndRunPrompt(page: Page, prompt: string) {
+  await expect(page.getByRole("textbox", { name: "Research request" })).toHaveValue(prompt);
+  const { plan, submitted } = await preparePlan(page);
+  expect(submitted).toEqual({ prompt });
+  expect(plan).toEqual({
+    kind: "backtest",
+    spec: {
+      tickers: ["AAPL", "MSFT"],
+      start: "2024-01-01",
+      end: "2024-03-31",
+      cadence: "weekly",
+      cost_multiplier: prompt.endsWith("with doubled costs") ? 2 : 1,
+    },
+  });
+  return (await executePlan(page, plan.spec)).runId;
 }
 
 test("runs and reopens a planned paper backtest, then compares a same-period cost challenger", async ({ page }) => {
@@ -62,10 +70,11 @@ test("runs and reopens a planned paper backtest, then compares a same-period cos
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto("/");
   await openWorkspace(page);
+  await page.getByRole("button", { name: "Use a prompt" }).click();
 
   const request = page.getByRole("textbox", { name: "Research request" });
   await request.fill(weekly);
-  const baseline = await prepareAndRun(page, weekly);
+  const baseline = await prepareAndRunPrompt(page, weekly);
   await expect(page.getByRole("img", { name: "Run equity chart" })).toBeVisible();
   const observation = page.getByRole("slider", { name: "Chart observation" });
   await observation.press("Home");
@@ -78,7 +87,7 @@ test("runs and reopens a planned paper backtest, then compares a same-period cos
   await expect(page.getByRole("link", { name: "Export run JSON" })).toBeVisible();
 
   await page.getByRole("button", { name: "Doubled-cost backtest" }).click();
-  const challenger = await prepareAndRun(page, `${weekly} with doubled costs`);
+  const challenger = await prepareAndRunPrompt(page, `${weekly} with doubled costs`);
   expect(challenger).not.toBe(baseline);
 
   await page.reload();
@@ -135,4 +144,79 @@ test("runs and reopens a planned paper backtest, then compares a same-period cos
   await expect(page.getByRole("heading", { name: "Company research", exact: true })).toBeVisible();
   await expect(page.getByRole("combobox", { name: "Filing vintage" })).toHaveValue("cmpd-amended");
   expect(errors).toEqual([]);
+});
+
+test("uses structured backtest settings, puts the equity chart in view, and reuses a saved run", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await openWorkspace(page);
+  await expect(page.getByRole("heading", { name: "Backtest settings" })).toBeVisible();
+
+  const spec = {
+    tickers: ["AAPL", "NVDA"],
+    start: "2024-02-01",
+    end: "2024-03-15",
+    cadence: "daily",
+    cost_multiplier: 2,
+  };
+  for (const ticker of ["AAPL", "AMZN", "GOOGL", "MSFT", "NVDA"]) {
+    await page.getByRole("checkbox", { name: ticker, exact: true }).setChecked(spec.tickers.includes(ticker));
+  }
+  const start = page.getByLabel("Start date", { exact: true });
+  const end = page.getByLabel("End date", { exact: true });
+  const cadence = page.getByRole("combobox", { name: "Rebalance cadence" });
+  const costs = page.getByRole("combobox", { name: "Execution costs" });
+  await start.fill(spec.start);
+  await end.fill(spec.end);
+  await cadence.selectOption(spec.cadence);
+  await costs.selectOption(String(spec.cost_multiplier));
+
+  const prepared = await preparePlan(page);
+  expect(prepared.submitted).toEqual({ spec });
+  expect(prepared.plan).toEqual({ kind: "backtest", spec });
+  const { runId, submitted } = await executePlan(page, spec);
+  expect(submitted).toEqual({ spec, operation_id: expect.any(String) });
+  expect(submitted.operation_id).toBeTruthy();
+
+  await page.evaluate(() => window.scrollTo(0, 0));
+  const chart = page.getByRole("img", { name: "Run equity chart" });
+  await expect(chart).toBeInViewport({ ratio: 0.5 });
+  const observation = page.getByRole("slider", { name: "Chart observation" });
+  await expect(observation).not.toHaveValue("0");
+  await chart.hover({ position: { x: 1, y: 15 } });
+  await expect(observation).toHaveValue("0");
+
+  await page.getByRole("button", { name: "Drawdown", exact: true }).click();
+  await expect(page.getByRole("img", { name: "Run drawdown chart" })).toBeVisible();
+  await page.getByText("Drawdown observations", { exact: true }).click();
+  const drawdown = page.getByRole("table", { name: "Drawdown observations" });
+  const firstBenchmarkDrawdown = drawdown.locator("tbody tr").first().getByRole("cell").last();
+  await expect(firstBenchmarkDrawdown).toHaveText(/^-?\d+(\.\d+)?%$/);
+  expect(Number((await firstBenchmarkDrawdown.innerText()).replace("%", ""))).toBeLessThanOrEqual(0);
+
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Saved runs" })).toBeVisible();
+  const search = page.getByLabel("Search saved runs", { exact: true });
+  const savedRun = page.getByRole("button", { name: new RegExp(`^Open run ${runId}`) });
+  await search.fill("unmatched saved run");
+  await expect(savedRun).toHaveCount(0);
+  await search.fill("NVDA");
+  await expect(savedRun).toBeVisible();
+  await savedRun.click();
+  await expect(page).toHaveURL((url) => url.searchParams.get("run") === runId);
+  await expect(page.getByRole("heading", { name: "Run detail" })).toBeVisible();
+
+  await page.getByRole("checkbox", { name: "MSFT", exact: true }).check();
+  await end.fill("2024-03-01");
+  await cadence.selectOption("weekly");
+  await costs.selectOption("1");
+  await page.getByRole("button", { name: "Use run settings" }).click();
+  await expect(page.getByRole("checkbox", { name: "AAPL", exact: true })).toBeChecked();
+  await expect(page.getByRole("checkbox", { name: "MSFT", exact: true })).not.toBeChecked();
+  await expect(page.getByRole("checkbox", { name: "NVDA", exact: true })).toBeChecked();
+  await expect(start).toHaveValue(spec.start);
+  await expect(end).toHaveValue(spec.end);
+  await expect(cadence).toHaveValue(spec.cadence);
+  await expect(costs).toHaveValue(String(spec.cost_multiplier));
+  expect((await preparePlan(page)).submitted).toEqual({ spec });
 });

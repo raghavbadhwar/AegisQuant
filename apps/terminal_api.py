@@ -65,6 +65,8 @@ from apps.terminal_runs import (
     PaperRunIntegrityError,
     PaperRunNotFound,
     PaperRunSpec,
+    PaperRunSpecCommand,
+    PaperRunSpecInput,
     PaperRunSummary,
     SavedBacktestStore,
     SavedPaperRun,
@@ -115,6 +117,8 @@ class PaperRunPoint(BaseModel):
     portfolio_nav: float
     benchmark_nav: float
     cash: float
+    drawdown: float
+    benchmark_drawdown: float
 
 
 class PaperRunFill(BaseModel):
@@ -197,9 +201,14 @@ def _fixture_desk_report() -> ResearchDeskReport:
 def _paper_run_view(saved: SavedPaperRun) -> PaperRunView:
     result = saved.result
     first = result.records[0]
-    return PaperRunView(
-        summary=saved.summary,
-        series=tuple(
+    peak = benchmark_peak = first.equity_before
+    series = []
+    for record, nav, benchmark in zip(
+        result.records, result.nav, result.benchmark_nav, strict=True
+    ):
+        peak = max(peak, nav)
+        benchmark_peak = max(benchmark_peak, benchmark)
+        series.append(
             PaperRunPoint(
                 decision_at=record.case.as_of,
                 marked_at=(
@@ -210,11 +219,13 @@ def _paper_run_view(saved: SavedPaperRun) -> PaperRunView:
                 portfolio_nav=nav,
                 benchmark_nav=benchmark,
                 cash=record.cash_after,
+                drawdown=(nav - peak) / peak,
+                benchmark_drawdown=(benchmark - benchmark_peak) / benchmark_peak,
             )
-            for record, nav, benchmark in zip(
-                result.records, result.nav, result.benchmark_nav, strict=True
-            )
-        ),
+        )
+    return PaperRunView(
+        summary=saved.summary,
+        series=tuple(series),
         fills=tuple(
             PaperRunFill(cycle_id=record.run_id, decision_at=record.case.as_of, fill=fill)
             for record in result.records
@@ -291,7 +302,11 @@ def create_app(
         ]
 
     @app.post("/v1/workspace/plan")
-    def prepare_workspace(question: WorkspaceQuestion) -> PaperQuestionPlan | DossierQuestionPlan:
+    def prepare_workspace(
+        question: WorkspaceQuestion | PaperRunSpecInput,
+    ) -> PaperQuestionPlan | DossierQuestionPlan:
+        if isinstance(question, PaperRunSpecInput):
+            return PaperQuestionPlan(spec=question.spec)
         dossier_match = re.fullmatch(
             r"research ([A-Za-z0-9.-]+) as of (\d{4}-\d{2}-\d{2})[.]?",
             question.prompt,
@@ -319,7 +334,7 @@ def create_app(
         return paper_runs.list()
 
     @app.post("/v1/workspace/runs", status_code=201)
-    def save_paper_run(command: PaperRunCommand) -> PaperRunView:
+    def save_paper_run(command: PaperRunCommand | PaperRunSpecCommand) -> PaperRunView:
         try:
             return _paper_run_view(paper_runs.save(command))
         except PaperRunConflict as exc:

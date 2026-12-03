@@ -1,5 +1,6 @@
 import {useEffect, useMemo, useRef, useState} from 'react'
-import {money, shortDate} from './api'
+import type {PointerEvent} from 'react'
+import {money, percent, shortDate} from './api'
 
 export type Curve = {
   name: string
@@ -10,14 +11,29 @@ export type Curve = {
 const compact = new Intl.NumberFormat('en-US', {
   style: 'currency', currency: 'USD', notation: 'compact', maximumFractionDigits: 1,
 })
+const leftMargin = 58
+const rightMargin = 16
 
-export function RunChart({curves, label}: {curves: Curve[]; label: string}) {
+export function RunChart({curves, label, unit = 'currency'}: {curves: Curve[]; label: string; unit?: 'currency' | 'percent'}) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const observations = useMemo(() => [...new Set(curves.flatMap(curve =>
     curve.points.map(point => Date.parse(point.at))))].sort((a, b) => a - b), [curves])
   const [selection, setSelection] = useState<number>()
   const index = Math.min(selection ?? observations.length - 1, observations.length - 1)
   const selected = observations[index]
+  const selectedLabel = selected === undefined ? '' : new Date(selected).toISOString().replace('T', ' ').slice(0, 16) + ' UTC'
+  const formatValue = unit === 'percent' ? percent : money
+
+  function selectByPointer(event: PointerEvent<HTMLCanvasElement>) {
+    if (!observations.length) return
+    const bounds = event.currentTarget.getBoundingClientRect()
+    const first = observations[0]
+    const span = observations[observations.length - 1] - first
+    const at = first + span * (event.clientX - bounds.left - leftMargin) / (bounds.width - leftMargin - rightMargin)
+    const nearest = observations.reduce((best, timestamp, candidate) =>
+      Math.abs(timestamp - at) < Math.abs(observations[best] - at) ? candidate : best, 0)
+    setSelection(nearest)
+  }
 
   useEffect(() => {
     const element = canvas.current
@@ -34,30 +50,32 @@ export function RunChart({curves, label}: {curves: Curve[]; label: string}) {
       element.width = Math.round(width * dpr)
       element.height = Math.round(height * dpr)
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-      const left = 58
-      const right = width - 16
+      const left = leftMargin
+      const right = width - rightMargin
       const top = 12
       const bottom = height - 28
       const values = curves.flatMap(curve => curve.points.map(point => point.value))
       const low = Math.min(...values)
       const high = Math.max(...values)
-      const padding = Math.max((high - low) * .10, 1)
+      const padding = Math.max((high - low) * .10, unit === 'percent' ? .001 : 1)
+      const bottomValue = low - padding
+      const topValue = unit === 'percent' ? 0 : high + padding
       const first = observations[0]
       const last = observations[observations.length - 1]
       const x = (date: number) => left + (date - first) / Math.max(last - first, 1) * (right - left)
-      const y = (value: number) => bottom - (value - low + padding) / (high - low + 2 * padding) * (bottom - top)
+      const y = (value: number) => bottom - (value - bottomValue) / (topValue - bottomValue) * (bottom - top)
       ctx.font = '11px system-ui'
       ctx.fillStyle = '#c0cbdc'
       ctx.strokeStyle = '#293950'
       ctx.textAlign = 'right'
       for (let tick = 0; tick <= 4; tick++) {
-        const value = low - padding + (high - low + 2 * padding) * tick / 4
+        const value = bottomValue + (topValue - bottomValue) * tick / 4
         const position = y(value)
         ctx.beginPath()
         ctx.moveTo(left, position)
         ctx.lineTo(right, position)
         ctx.stroke()
-        ctx.fillText(compact.format(value), left - 7, position + 4)
+        ctx.fillText(unit === 'percent' ? percent(value) : compact.format(value), left - 7, position + 4)
       }
       ctx.textAlign = 'left'
       ctx.fillText(shortDate(new Date(first).toISOString()), left, height - 6)
@@ -97,23 +115,25 @@ export function RunChart({curves, label}: {curves: Curve[]; label: string}) {
     observer.observe(element)
     paint()
     return () => observer.disconnect()
-  }, [curves, observations, selected])
+  }, [curves, observations, selected, unit])
 
   return <div className="run-chart">
     <ul className="chart-legend" aria-label="Chart series">{curves.map(curve =>
       <li key={curve.name}><span className="chart-key" data-series={curve.name} aria-hidden="true"/>{curve.name}</li>
     )}</ul>
-    <canvas ref={canvas} role="img" aria-label={label}/>
+    <canvas ref={canvas} role="img" aria-label={label}
+      onPointerMove={event => {if (event.pointerType === 'mouse') selectByPointer(event)}}
+      onPointerDown={selectByPointer}/>
     {observations.length > 0 && <>
       <label className="chart-observation">Chart observation
-        <input type="range" min={0} max={observations.length - 1} value={index}
+        <input type="range" min={0} max={observations.length - 1} value={index} aria-valuetext={selectedLabel}
           onChange={event => setSelection(Number(event.target.value))}/>
       </label>
       <div className="chart-values">
-        <strong>{new Date(selected).toISOString().replace('T', ' ').slice(0, 16)} UTC</strong>
+        <strong>{selectedLabel}</strong>
         {curves.map(curve => {
           const point = curve.points.find(item => Date.parse(item.at) === selected)
-          return <span key={curve.name}>{curve.name} <b>{point ? money(point.value) : '—'}</b></span>
+          return <span key={curve.name}>{curve.name} <b>{point ? formatValue(point.value) : '—'}</b></span>
         })}
       </div>
     </>}

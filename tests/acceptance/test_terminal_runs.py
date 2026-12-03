@@ -1,12 +1,15 @@
 from __future__ import annotations
 
+import asyncio
 import sqlite3
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 from pathlib import Path
 
+import httpx
 import pytest
 
+from apps.terminal_api import create_app
 from apps.terminal_runs import (
     PaperRunCommand,
     PaperRunConflict,
@@ -115,3 +118,107 @@ def test_hash_mismatch_is_rejected_on_reopen_and_list(tmp_path: Path) -> None:
         store.get(run.summary.run_id)
     with pytest.raises(PaperRunIntegrityError, match="Content hash mismatch"):
         store.list()
+
+
+def test_workspace_accepts_structured_plans_and_cross_form_retries(tmp_path: Path) -> None:
+    async def scenario() -> None:
+        spec = {
+            "tickers": ["msft", "AAPL"],
+            "start": "2024-01-01",
+            "end": "2024-01-12",
+            "cadence": "weekly",
+            "cost_multiplier": 2,
+        }
+        expected_prompt = (
+            "Backtest AAPL, MSFT from 2024-01-01 to 2024-01-12 weekly with doubled costs"
+        )
+        older_prompt = expected_prompt.replace("AAPL, MSFT", "msft,aapl")
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=create_app(tmp_path)), base_url="http://localhost"
+        ) as client:
+            plan = await client.post("/v1/workspace/plan", json={"spec": spec})
+            assert plan.status_code == 200
+            assert plan.json() == {"kind": "backtest", "spec": spec | {"tickers": ["AAPL", "MSFT"]}}
+            saved = await client.post(
+                "/v1/workspace/runs", json={"spec": spec, "operation_id": "structured"}
+            )
+            assert saved.status_code == 201
+            summary = saved.json()["summary"]
+            assert summary["prompt"] == expected_prompt
+            assert summary["spec"] == plan.json()["spec"]
+            legacy = await client.post(
+                "/v1/workspace/runs", json={"prompt": older_prompt, "operation_id": "legacy"}
+            )
+            assert legacy.status_code == 201
+            assert legacy.json()["summary"]["prompt"] == older_prompt
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=create_app(tmp_path)), base_url="http://localhost"
+        ) as reopened:
+            structured_retry = await reopened.post(
+                "/v1/workspace/runs", json={"prompt": older_prompt, "operation_id": "structured"}
+            )
+            assert structured_retry.status_code == 201
+            assert structured_retry.json() == saved.json()
+            legacy_retry = await reopened.post(
+                "/v1/workspace/runs", json={"spec": spec, "operation_id": "legacy"}
+            )
+            assert legacy_retry.status_code == 201
+            assert legacy_retry.json() == legacy.json()
+            changed_plan = await reopened.post(
+                "/v1/workspace/runs",
+                json={"spec": spec | {"cost_multiplier": 1}, "operation_id": "structured"},
+            )
+            assert changed_plan.status_code == 409
+            export = await reopened.get(f"/v1/workspace/runs/{summary['run_id']}/receipt.json")
+            assert export.status_code == 200
+            assert export.json()["summary"] == summary
+            initial = export.json()["result"]["records"][0]["equity_before"]
+            peak = benchmark_peak = initial
+            points = structured_retry.json()["series"]
+            for point in points:
+                nav, benchmark = point["portfolio_nav"], point["benchmark_nav"]
+                peak = max(peak, nav)
+                benchmark_peak = max(benchmark_peak, benchmark)
+                assert point["drawdown"] == pytest.approx((nav - peak) / peak)
+                assert point["benchmark_drawdown"] == pytest.approx(
+                    (benchmark - benchmark_peak) / benchmark_peak
+                )
+            assert min(point["drawdown"] for point in points) == pytest.approx(
+                -summary["metrics"]["max_drawdown"]
+            )
+            listing = await reopened.get("/v1/workspace/runs")
+            assert listing.status_code == 200
+            assert len(listing.json()) == 2
+
+    asyncio.run(scenario())
+
+
+def test_workspace_rejects_ambiguous_or_invalid_structured_requests(tmp_path: Path) -> None:
+    async def scenario() -> None:
+        spec = {
+            "tickers": ["AAPL"],
+            "start": "2024-01-01",
+            "end": "2024-01-12",
+            "cadence": "weekly",
+        }
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=create_app(tmp_path)), base_url="http://localhost"
+        ) as client:
+            for shape in (
+                {},
+                {"prompt": PROMPT, "spec": spec},
+                {"spec": spec | {"tickers": ["AAPL", "SPY"]}},
+                {"spec": spec | {"start": 1704067200}},
+                {"spec": spec | {"cost_multiplier": True}},
+                {"spec": spec | {"cost_multiplier": 3}},
+            ):
+                plan = await client.post("/v1/workspace/plan", json=shape)
+                assert plan.status_code == 422
+                save = await client.post(
+                    "/v1/workspace/runs", json=shape | {"operation_id": "denied"}
+                )
+                assert save.status_code == 422
+            listing = await client.get("/v1/workspace/runs")
+            assert listing.json() == []
+
+    asyncio.run(scenario())

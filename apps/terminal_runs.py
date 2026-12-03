@@ -66,6 +66,22 @@ class PaperRunSpec(BaseModel):
     cadence: Literal["daily", "weekly", "monthly"]
     cost_multiplier: Literal[1, 2] = 1
 
+    @field_validator("start", "end", mode="before")
+    @classmethod
+    def require_calendar_date(cls, value: object) -> object:
+        if type(value) is date or (
+            isinstance(value, str) and re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", value)
+        ):
+            return value
+        raise ValueError("Use a calendar date in YYYY-MM-DD format.")
+
+    @field_validator("cost_multiplier", mode="before")
+    @classmethod
+    def require_whole_cost_multiplier(cls, value: object) -> object:
+        if type(value) is not int:
+            raise ValueError("Use cost multiplier 1 or 2.")
+        return value
+
     @field_validator("tickers")
     @classmethod
     def validate_universe(cls, tickers: tuple[str, ...]) -> tuple[str, ...]:
@@ -107,6 +123,22 @@ class PaperRunCommand(BaseModel):
 
     prompt: Prompt
     operation_id: OperationId
+
+
+class PaperRunSpecInput(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    spec: PaperRunSpec
+
+
+class PaperRunSpecCommand(PaperRunSpecInput):
+    operation_id: OperationId
+
+
+def _canonical_prompt(spec: PaperRunSpec) -> str:
+    tickers = ", ".join(spec.tickers)
+    stress = " with doubled costs" if spec.cost_multiplier == 2 else ""
+    return f"Backtest {tickers} from {spec.start} to {spec.end} {spec.cadence}{stress}"
 
 
 class PaperRunSummary(BaseModel):
@@ -240,8 +272,13 @@ class SavedBacktestStore:
                 )
             """)
 
-    def save(self, command: PaperRunCommand) -> SavedPaperRun:
-        spec = plan_paper_run(command.prompt)
+    def save(self, command: PaperRunCommand | PaperRunSpecCommand) -> SavedPaperRun:
+        if isinstance(command, PaperRunSpecCommand):
+            spec = command.spec
+            prompt = _canonical_prompt(spec)
+        else:
+            prompt = command.prompt
+            spec = plan_paper_run(prompt)
         with closing(sqlite3.connect(self._path)) as connection:
             existing = self._existing(connection, command.operation_id, spec)
         if existing is not None:
@@ -272,7 +309,7 @@ class SavedBacktestStore:
         summary = PaperRunSummary(
             run_id=_run_id(command.operation_id, spec),
             operation_id=command.operation_id,
-            prompt=command.prompt,
+            prompt=prompt,
             created_at=datetime.now(UTC),
             spec=spec,
             metrics=result.metrics,
