@@ -40,6 +40,14 @@ _ACCESSION = re.compile(r"\d{10}-\d{2}-\d{6}")
 _ANCHOR = re.compile(r"[A-Za-z0-9_.:-]+")
 _NUMBER = re.compile(r"(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?")
 _HIDDEN = re.compile(r"(?:display\s*:\s*none|visibility\s*:\s*hidden)", re.I)
+_FINANCE_SCOPE = re.compile(r"\b(?:finance|financing)\b", re.I)
+_FINANCE_EXCLUSION = re.compile(
+    r"(?P<caption>\breceivables?\b(?:(?:\s*,\s*|\s+)net\b)?)"
+    r"(?:\s*(?P<parenthesis>\()\s*|\s*,\s*|\s+)"
+    r"exclud(?:es|ing)\s+(?:finance|financing)\s+receivables\b"
+    r"(?(parenthesis)\s*\))(?:\s*,\s*net)?\s*$",
+    re.I,
+)
 _METRICS: tuple[Metric, ...] = ("gross_margin_pct", "inventory_balance", "net_trade_receivables")
 FilingSide = Literal["previous", "current"]
 FiscalQuarter = Literal["Q1", "Q2", "Q3", "Q4"]
@@ -337,6 +345,7 @@ def _filing_cells(
         if concept == "AccountsReceivableNetCurrent" and (
             not re.search(r"\btrade\b", label, re.I)
             or re.search(r"\bother\b|\bnon[- ]trade\b", label, re.I)
+            or _FINANCE_SCOPE.search(_FINANCE_EXCLUSION.sub(r"\g<caption>", label))
         ):
             continue
         start, end = period

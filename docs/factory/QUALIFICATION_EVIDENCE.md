@@ -237,3 +237,17 @@ The final patch passed four sealed acceptance tests, nine additional independent
 checks, Ruff, mypy and 448 isolated application tests. Patch SHA-256
 `2546da89017d1148d92f764ddb2bab24a38d67690a3196db34c38da8895fdbbf`.
 [Factory receipt](evidence/policy-replay/C22-factory-receipt.json) · [Approval workflow](DESK_LEARNING.md)
+
+### Filing caption scope
+
+C23 withholds mixed trade and finance receivables from the current trade-only
+observation, source cells and derived filing-desk claim. It retains other metrics,
+the eligible prior trade-only cell and captions with a complete affirmative finance
+exclusion. Independent review found that the first revision misread modified
+negations such as “not currently excluding.” The repaired parser passed those
+cases, partial and reversed exclusions, and affirmative controls.
+
+The exact factory candidate passed seven sealed acceptance tests, 13 independent
+caption probes, Ruff, mypy and 455 isolated application tests. Patch SHA-256
+`9bb7a4546acb638f8f599a5757e98387010f1acd080b3d132f2ff3d604f72c4c`.
+[Factory receipt](evidence/receivables-scope/C23-factory-receipt.json) · [Caterpillar filing context](evidence/reviewer-scope-probe/FINANCE_REVIEW.md)
