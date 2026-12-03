@@ -204,9 +204,7 @@ def _usage(receipt: DeskReceipt | None) -> QualificationUsage:
 def _score_case(case: QualificationCase, receipt: DeskReceipt | None) -> QualificationCaseResult:
     answer = receipt.answer if receipt is not None else deterministic_extract(case.packet)
     verify_desk_answer(case.packet, answer)
-    actual = {
-        finding.text: {cite.source_id for cite in finding.citations} for finding in answer.findings
-    }
+    actual = {finding.text: finding.citations for finding in answer.findings}
     reference = {finding.text for finding in case.reference.findings}
     missing_findings = tuple(
         item.text for item in case.reference.findings if item.text not in actual
@@ -216,7 +214,10 @@ def _score_case(case: QualificationCase, receipt: DeskReceipt | None) -> Qualifi
             cite.source_id
             for finding in case.reference.findings
             for cite in finding.citations
-            if cite.source_id not in actual.get(finding.text, set())
+            if not any(
+                candidate.source_id == cite.source_id and cite.quote in candidate.quote
+                for candidate in actual.get(finding.text, ())
+            )
         )
     )
     unsupported = tuple(item.text for item in answer.findings if item.text not in reference)

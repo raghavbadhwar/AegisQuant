@@ -298,3 +298,24 @@ result after relocation. Seven acceptance cases and 462 isolated application
 tests passed with Ruff, formatting and mypy. Patch SHA-256
 `ad66ff26bbcb12dfe00543bc11fe774e2a0545cc942222cf7f72371a0dce6882`.
 [Factory receipt](evidence/cbo-vintages/C25-factory-receipt.json)
+
+A separate retrospective comparison used later CBO releases to score the
+January 2025 forecast against persistence on two completed quarters. The
+forecast had lower absolute error for GDP growth and the Treasury rate, and
+higher error for unemployment. The six observations share two quarters.
+The exact CSVs were published after those quarters and the result supplies
+no prospective or execution evidence. [Data and reproduction](evidence/cbo-vintages/#retrospective-forecast-errors)
+
+### Required passages in paired evaluations
+
+C27 fixes a false positive where the right document ID earned credit for an
+irrelevant quote. Each required passage must now appear in full in one grounded
+citation on the corresponding finding. Seven sealed regressions reproduced on
+the base. All nine sealed cases and 22 scoped independent checks passed on the
+approved candidate. Six published Apple scores replayed byte for byte, and
+archived policy promotion retained its original scoring.
+
+The handoff passed Ruff, formatting, mypy and 483 isolated application tests.
+Patch SHA-256
+`38994490a5bc6e135f96c167f45980fcee9b67020229796649d2d76dd0d6499d`.
+[Factory receipt](evidence/qualification-passages/C27-factory-receipt.json)
