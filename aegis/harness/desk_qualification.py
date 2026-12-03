@@ -1,0 +1,428 @@
+"""Replay and compare filing research routes against frozen, independently authored labels."""
+
+from __future__ import annotations
+
+import argparse
+import math
+from collections import Counter
+from collections.abc import Sequence
+from pathlib import Path
+from typing import Annotated, Literal
+
+from pydantic import Field, StringConstraints, ValidationError, model_validator
+
+from aegis.contracts import canonical_json
+from aegis.contracts.quant import FrozenContractModel, HashedContractModel, Sha256
+from aegis.harness.desk_contracts import DeskAnswer, DeskPacket, verify_desk_answer
+from aegis.harness.desk_evaluation import deterministic_extract
+from aegis.harness.model_desk import DeskReceipt, verify_desk_receipt
+from aegis.quant_research.hashing import build_hashed
+
+Identifier = Annotated[str, StringConstraints(min_length=1, max_length=200, pattern=r"\S")]
+DatasetKind = Literal["synthetic", "archived", "user_provided"]
+ReferenceContext = Literal["clean", "contradictory"]
+Outcome = Literal[
+    "exact_match",
+    "incomplete",
+    "unsupported_assertion",
+    "unnecessary_abstention",
+    "valid_abstention",
+    "operating_failure",
+]
+Change = Literal["improved", "regressed", "unchanged"]
+_DETERMINISTIC_ID = "literal-extraction-v1"
+_CORRECT = frozenset({"exact_match", "valid_abstention"})
+
+
+class QualificationCase(HashedContractModel):
+    case_id: Identifier
+    packet: DeskPacket
+    reference: DeskAnswer
+    reviewer_id: Identifier
+    context: ReferenceContext = "clean"
+
+    @model_validator(mode="after")
+    def check_reference(self) -> QualificationCase:
+        if not self.packet.evidence:
+            raise ValueError("Qualification cases must contain frozen evidence.")
+        verify_desk_answer(self.packet, self.reference)
+        return self
+
+
+class QualificationSuite(HashedContractModel):
+    suite_id: Identifier
+    dataset_kind: DatasetKind
+    cases: Annotated[tuple[QualificationCase, ...], Field(min_length=1)]
+
+    @model_validator(mode="after")
+    def check_cases(self) -> QualificationSuite:
+        case_ids: set[str] = set()
+        source_ids: set[str] = set()
+        excerpt_hashes: set[str] = set()
+        for case in self.cases:
+            if case.packet.dataset_kind != self.dataset_kind:
+                raise ValueError("Qualification cases must match the suite dataset kind.")
+            current_ids = {item.source_id for item in case.packet.evidence}
+            current_hashes = {item.content_hash for item in case.packet.evidence}
+            if (
+                case.case_id in case_ids
+                or source_ids & current_ids
+                or excerpt_hashes & current_hashes
+            ):
+                raise ValueError("Qualification cases must not overlap in IDs or evidence.")
+            case_ids.add(case.case_id)
+            source_ids.update(current_ids)
+            excerpt_hashes.update(current_hashes)
+        return self
+
+
+class QualificationOutcome(FrozenContractModel):
+    case_id: Identifier
+    receipt: DeskReceipt
+
+
+class QualificationManifest(HashedContractModel):
+    route_id: Identifier
+    outcomes: Annotated[tuple[QualificationOutcome, ...], Field(min_length=1)]
+
+    @model_validator(mode="after")
+    def check_outcomes(self) -> QualificationManifest:
+        if self.route_id == _DETERMINISTIC_ID:
+            raise ValueError("The extraction baseline has a reserved route ID.")
+        if len({item.case_id for item in self.outcomes}) != len(self.outcomes) or len(
+            {item.receipt.receipt_hash for item in self.outcomes}
+        ) != len(self.outcomes):
+            raise ValueError("A receipt manifest contains duplicate outcomes.")
+        return self
+
+
+class QualificationUsage(FrozenContractModel):
+    model_attempts: int
+    prompt_tokens_reported: int
+    completion_tokens_reported: int
+    latency_attempts_reported: int
+    prompt_tokens: int | None
+    completion_tokens: int | None
+    latency_ms: float | None
+
+
+class QualificationCaseResult(FrozenContractModel):
+    outcome: Outcome
+    receipt_hash: Sha256 | None
+    missing_findings: tuple[str, ...]
+    missing_source_ids: tuple[str, ...]
+    unsupported_findings: tuple[str, ...]
+    usage: QualificationUsage
+
+
+class QualificationPair(FrozenContractModel):
+    case_id: Identifier
+    case_hash: Sha256
+    context: ReferenceContext
+    reference_status: Literal["answered", "abstained"]
+    left: QualificationCaseResult
+    right: QualificationCaseResult
+    change: Change
+
+
+class QualificationCounts(FrozenContractModel):
+    case_count: int
+    correct_cases: int
+    exact_matches: int
+    incomplete: int
+    unsupported_assertions: int
+    unnecessary_abstentions: int
+    valid_abstentions: int
+    operating_failures: int
+
+
+class QualificationRouteSummary(FrozenContractModel):
+    route_id: Identifier
+    manifest_hash: Sha256 | None
+    overall: QualificationCounts
+    clean: QualificationCounts
+    contradictory: QualificationCounts
+    usage: QualificationUsage
+
+
+class QualificationReport(HashedContractModel):
+    schema_version: Literal["aegis-paired-desk-v1"] = "aegis-paired-desk-v1"
+    suite_id: Identifier
+    suite_hash: Sha256
+    dataset_kind: DatasetKind
+    case_count: int
+    evidence_scope: Literal["synthetic_only", "operator_declared_archive", "user_provided"]
+    sample_size_note: str = (
+        "Counts describe this frozen sample. Its size and coverage do not establish "
+        "population-level quality. Synthetic cases provide no real-filing quality evidence."
+    )
+    left: QualificationRouteSummary
+    right: QualificationRouteSummary
+    cases: tuple[QualificationPair, ...]
+    improved: int
+    regressed: int
+    unchanged: int
+
+
+Route = QualificationManifest | Literal["deterministic"]
+Side = Literal["left", "right"]
+
+
+def _bind_receipts(
+    suite: QualificationSuite, manifest: QualificationManifest
+) -> dict[str, DeskReceipt]:
+    receipts = {item.case_id: item.receipt for item in manifest.outcomes}
+    missing = {case.case_id for case in suite.cases} - receipts.keys()
+    unknown = receipts.keys() - {case.case_id for case in suite.cases}
+    if missing or unknown:
+        raise ValueError(
+            f"Route {manifest.route_id} has missing cases {sorted(missing)} "
+            f"and unknown cases {sorted(unknown)}."
+        )
+    for case in suite.cases:
+        verify_desk_receipt(receipts[case.case_id], case.packet)
+    return receipts
+
+
+def _usage(receipt: DeskReceipt | None) -> QualificationUsage:
+    attempts = receipt.attempts if receipt is not None else ()
+    prompts = [item.prompt_tokens for item in attempts if item.prompt_tokens is not None]
+    completions = [
+        item.completion_tokens for item in attempts if item.completion_tokens is not None
+    ]
+    return QualificationUsage(
+        model_attempts=len(attempts),
+        prompt_tokens_reported=len(prompts),
+        completion_tokens_reported=len(completions),
+        latency_attempts_reported=len(attempts),
+        prompt_tokens=sum(prompts) if prompts else None,
+        completion_tokens=sum(completions) if completions else None,
+        latency_ms=math.fsum(item.latency_ms for item in attempts) if attempts else None,
+    )
+
+
+def _score_case(case: QualificationCase, receipt: DeskReceipt | None) -> QualificationCaseResult:
+    answer = receipt.answer if receipt is not None else deterministic_extract(case.packet)
+    verify_desk_answer(case.packet, answer)
+    actual = {
+        finding.text: {cite.source_id for cite in finding.citations} for finding in answer.findings
+    }
+    reference = {finding.text for finding in case.reference.findings}
+    missing_findings = tuple(
+        item.text for item in case.reference.findings if item.text not in actual
+    )
+    missing_sources = tuple(
+        dict.fromkeys(
+            cite.source_id
+            for finding in case.reference.findings
+            for cite in finding.citations
+            if cite.source_id not in actual.get(finding.text, set())
+        )
+    )
+    unsupported = tuple(item.text for item in answer.findings if item.text not in reference)
+    outcome: Outcome
+    if receipt is not None and receipt.status == "failed":
+        outcome = "operating_failure"
+    elif answer.status == "abstained":
+        outcome = (
+            "valid_abstention" if case.reference.status == "abstained" else "unnecessary_abstention"
+        )
+    elif unsupported:
+        outcome = "unsupported_assertion"
+    elif missing_findings or missing_sources:
+        outcome = "incomplete"
+    else:
+        outcome = "exact_match"
+    return QualificationCaseResult(
+        outcome=outcome,
+        receipt_hash=receipt.receipt_hash if receipt is not None else None,
+        missing_findings=missing_findings,
+        missing_source_ids=missing_sources,
+        unsupported_findings=unsupported,
+        usage=_usage(receipt),
+    )
+
+
+def _counts(results: Sequence[QualificationCaseResult]) -> QualificationCounts:
+    counts = Counter(item.outcome for item in results)
+    return QualificationCounts(
+        case_count=len(results),
+        correct_cases=counts["exact_match"] + counts["valid_abstention"],
+        exact_matches=counts["exact_match"],
+        incomplete=counts["incomplete"],
+        unsupported_assertions=counts["unsupported_assertion"],
+        unnecessary_abstentions=counts["unnecessary_abstention"],
+        valid_abstentions=counts["valid_abstention"],
+        operating_failures=counts["operating_failure"],
+    )
+
+
+def _route_totals(
+    route: Route, pairs: tuple[QualificationPair, ...], side: Side
+) -> QualificationRouteSummary:
+    results = tuple(pair.left if side == "left" else pair.right for pair in pairs)
+    recorded = tuple(item.usage for item in results)
+    prompts = [item.prompt_tokens for item in recorded if item.prompt_tokens is not None]
+    completions = [
+        item.completion_tokens for item in recorded if item.completion_tokens is not None
+    ]
+    latencies = [item.latency_ms for item in recorded if item.latency_ms is not None]
+    return QualificationRouteSummary(
+        route_id=_DETERMINISTIC_ID if route == "deterministic" else route.route_id,
+        manifest_hash=None if route == "deterministic" else route.content_hash,
+        overall=_counts(results),
+        clean=_counts(
+            tuple(row for pair, row in zip(pairs, results, strict=True) if pair.context == "clean")
+        ),
+        contradictory=_counts(
+            tuple(
+                row
+                for pair, row in zip(pairs, results, strict=True)
+                if pair.context == "contradictory"
+            )
+        ),
+        usage=QualificationUsage(
+            model_attempts=sum(item.model_attempts for item in recorded),
+            prompt_tokens_reported=sum(item.prompt_tokens_reported for item in recorded),
+            completion_tokens_reported=sum(item.completion_tokens_reported for item in recorded),
+            latency_attempts_reported=sum(item.latency_attempts_reported for item in recorded),
+            prompt_tokens=sum(prompts) if prompts else None,
+            completion_tokens=sum(completions) if completions else None,
+            latency_ms=math.fsum(latencies) if latencies else None,
+        ),
+    )
+
+
+def qualify_desk(suite: QualificationSuite, left: Route, right: Route) -> QualificationReport:
+    """Score exactly paired frozen cases without making model requests."""
+    suite = QualificationSuite.model_validate_json(suite.model_dump_json())
+    left = (
+        QualificationManifest.model_validate_json(left.model_dump_json())
+        if left != "deterministic"
+        else left
+    )
+    right = (
+        QualificationManifest.model_validate_json(right.model_dump_json())
+        if right != "deterministic"
+        else right
+    )
+    left_id = _DETERMINISTIC_ID if left == "deterministic" else left.route_id
+    right_id = _DETERMINISTIC_ID if right == "deterministic" else right.route_id
+    if left_id == right_id:
+        raise ValueError("The comparison requires two distinct route identities.")
+    lhs = {} if left == "deterministic" else _bind_receipts(suite, left)
+    rhs = {} if right == "deterministic" else _bind_receipts(suite, right)
+    if {item.receipt_hash for item in lhs.values()} & {item.receipt_hash for item in rhs.values()}:
+        raise ValueError("The two routes must use independently captured receipts.")
+
+    paired = []
+    for case in suite.cases:
+        first = _score_case(case, lhs.get(case.case_id))
+        second = _score_case(case, rhs.get(case.case_id))
+        difference = int(second.outcome in _CORRECT) - int(first.outcome in _CORRECT)
+        change: Change = (
+            "improved" if difference > 0 else "regressed" if difference < 0 else "unchanged"
+        )
+        paired.append(
+            QualificationPair(
+                case_id=case.case_id,
+                case_hash=case.content_hash,
+                context=case.context,
+                reference_status=case.reference.status,
+                left=first,
+                right=second,
+                change=change,
+            )
+        )
+    pairs = tuple(paired)
+    scope = {
+        "synthetic": "synthetic_only",
+        "archived": "operator_declared_archive",
+        "user_provided": "user_provided",
+    }[suite.dataset_kind]
+    return build_hashed(
+        QualificationReport,
+        suite_id=suite.suite_id,
+        suite_hash=suite.content_hash,
+        dataset_kind=suite.dataset_kind,
+        case_count=len(pairs),
+        evidence_scope=scope,
+        left=_route_totals(left, pairs, "left"),
+        right=_route_totals(right, pairs, "right"),
+        cases=pairs,
+        improved=sum(pair.change == "improved" for pair in pairs),
+        regressed=sum(pair.change == "regressed" for pair in pairs),
+        unchanged=sum(pair.change == "unchanged" for pair in pairs),
+    )
+
+
+def _read_route(value: str) -> Route:
+    if value == "deterministic":
+        return "deterministic"
+    return QualificationManifest.model_validate_json(Path(value).read_bytes())
+
+
+def main(argv: Sequence[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest="command", required=True)
+    score = commands.add_parser("score", help="Score two paired routes offline")
+    for side in ("left", "right"):
+        score.add_argument(
+            f"--{side}", required=True, help="Choose deterministic or a manifest path"
+        )
+    packets = commands.add_parser("packets", help="Export runtime packets without case labels")
+    inspect = commands.add_parser("inspect", help="Inspect operator-only labels and receipts")
+    inspect.add_argument("--manifest", type=Path)
+    for command in (score, packets, inspect):
+        command.add_argument("--suite", type=Path, required=True)
+    for command in (packets, inspect):
+        command.add_argument("--case-id")
+    args = parser.parse_args(argv)
+    try:
+        suite = QualificationSuite.model_validate_json(args.suite.read_bytes())
+        if args.command == "score":
+            print(
+                canonical_json(qualify_desk(suite, _read_route(args.left), _read_route(args.right)))
+            )
+            return
+        cases = tuple(case for case in suite.cases if args.case_id in (None, case.case_id))
+        if not cases:
+            raise ValueError("The requested case is not in the qualification suite.")
+        if args.command == "packets":
+            print(
+                canonical_json([{"case_id": case.case_id, "packet": case.packet} for case in cases])
+            )
+            return
+        manifest = (
+            QualificationManifest.model_validate_json(args.manifest.read_bytes())
+            if args.manifest is not None
+            else None
+        )
+        receipts = _bind_receipts(suite, manifest) if manifest is not None else {}
+        print(
+            canonical_json(
+                {
+                    "suite_id": suite.suite_id,
+                    "suite_hash": suite.content_hash,
+                    "dataset_kind": suite.dataset_kind,
+                    "cases": cases,
+                    "route_id": manifest.route_id if manifest is not None else None,
+                    "manifest_hash": manifest.content_hash if manifest is not None else None,
+                    "outcomes": [
+                        {"case_id": case.case_id, "receipt": receipts[case.case_id]}
+                        for case in cases
+                        if case.case_id in receipts
+                    ],
+                }
+            )
+        )
+    except ValidationError:
+        parser.exit(
+            2, "Qualification suite or receipt manifest failed schema or integrity checks.\n"
+        )
+    except (OSError, ValueError) as exc:
+        parser.exit(2, f"Desk qualification failed: {exc}\n")
+
+
+if __name__ == "__main__":
+    main()
