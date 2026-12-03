@@ -388,8 +388,12 @@ def prepare(args):
         repair = {**roles["build"], "id": task["id"] + "-repair", "role": "build"}
         context = {
             "contract": contract,
-            "committed_read_context": inputs,
-            "candidate_files": files,
+            "committed_read_context": {
+                path: text for path, text in inputs.items() if path not in files
+            },
+            "candidate_sha256": digest(files),
+            "candidate_files": {path: files[path] for path in repair["owns"]},
+            "sealed_test_files": sorted(files.keys() - own),
             "instructions": "Correct the production files only. The independent tests and review rules are sealed.",
             **extra,
         }
@@ -442,7 +446,11 @@ def prepare(args):
             "files_changed": sorted(candidate["files"]),
             "checks": candidate["checks"],
             "research": dep("research"),
-            "committed_read_context": inputs,
+            "committed_read_context": {
+                path: text
+                for path, text in inputs.items()
+                if path not in candidate["files"]
+            },
         }
         if role == "review":
             ans = invoke(task, attempt, error, ctx)
